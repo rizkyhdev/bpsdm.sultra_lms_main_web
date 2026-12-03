@@ -43,7 +43,7 @@ use App\Models\Course;
 Auth::routes();
 
 // Public landing (keep; uncertain usage in views)
-Route::get('/', [PelatihanController::class, 'index']);
+Route::get('/', [PelatihanController::class, 'index'])->name('welcome');
 
 // Public courses catalog
 Route::get('/courses', [CourseController::class, 'index'])->name('courses.index');

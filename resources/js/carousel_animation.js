@@ -5,6 +5,8 @@ document.addEventListener('DOMContentLoaded', function () {
   }
 
   const carouselEl = document.getElementById('heroCarousel');
+  // app.js dimuat di semua halaman; hero carousel hanya ada di landing page.
+  if (!carouselEl) return;
 
   const playFor = (slide) => {
     if (!slide) return;

@@ -218,26 +218,36 @@
     position: relative;
 }
 
+/* Tombol geser artikel: dulu putih di atas latar putih dan diletakkan -60px
+   di luar slider yang overflow-nya hidden, sehingga tidak pernah terlihat. */
 .swiper-button-prev,
 .swiper-button-next {
-  color: rgba(255, 255, 255, 0.8); 
-    text-shadow: 0 0 10px rgba(0, 0, 0, 0.3); 
-    transition: color 0.3s, transform 0.3s;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: rgba(9, 57, 93, 0.85);
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+  transition: background-color 0.3s, transform 0.3s;
+}
+.swiper-button-prev::after,
+.swiper-button-next::after {
+  font-size: 16px;
+  font-weight: 700;
 }
 
-
 .swiper-button-prev {
-  left: -60px; 
+  left: 8px;
 }
 
 .swiper-button-next {
-  right: -60px;
+  right: 8px;
 }
 
 .swiper-button-prev:hover,
 .swiper-button-next:hover {
- color: #ffffff; 
-    transform: scale(1.1); 
+  background: #09395d;
+  transform: scale(1.08);
 }
 
 .swiper-pagination {
@@ -253,9 +263,11 @@
 
 .mySwiper .card img {
     transition: transform 0.6s ease;
-     width: 100%;
-    height: auto;
+    width: 100%;
+    /* Tinggi seragam: poster portrait (Majalah Insight ASN) tidak lagi membuat kartu timpang */
+    height: 210px;
     object-fit: cover;
+    object-position: top;
     display: block;
 }
 .mySwiper .swiper-slide-active .card img {
@@ -418,3 +430,81 @@
 
 
 
+
+
+/* ==========================================================================
+   Perapian tampilan landing page (Jalur ASN)
+   ========================================================================== */
+:root {
+  --jalur-navy: #09395d;
+  --jalur-gold: #c79730;
+}
+
+/* Judul section seragam (sebelumnya campur h1 tipis dan h2 tebal) */
+.section-title {
+  font-weight: 700;
+  font-size: clamp(1.6rem, 2.6vw, 2.2rem);
+  color: #1f2937;
+}
+
+/* Hero: judul responsif & glow dikurangi agar teks lebih tajam di atas foto */
+.hero-title {
+  font-size: clamp(1.8rem, 4.5vw, 3rem);
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.55);
+}
+.carousel-item.animate-in .hero-title .char {
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.55);
+}
+.hero-sub {
+  font-size: clamp(1rem, 1.8vw, 1.2rem);
+}
+/* Lapisan gelap (.hero-overlay, z-index 1) sebelumnya menutupi teks hero,
+   sehingga judul & subjudul tampak pudar. Konten dinaikkan ke atas overlay. */
+.carousel-item > .hero-overlay + .position-relative {
+  z-index: 2;
+}
+
+/* Kartu pelatihan di kalender: warna brand, tanpa efek membesar yang membuat kartu bergeser */
+.cardCalendar-header {
+  background: linear-gradient(135deg, var(--jalur-navy), #145b8a);
+  border-top-left-radius: 1rem;
+  border-top-right-radius: 1rem;
+  line-height: 1.35;
+}
+.cardCalendar:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 10px 24px rgba(9, 57, 93, 0.18);
+}
+.pelatihan-empty {
+  background: rgba(255, 255, 255, 0.7);
+  border: 1px dashed rgba(9, 57, 93, 0.25);
+  border-radius: 1rem;
+  padding: 2rem 1.5rem;
+  text-align: center;
+  color: #4b5563;
+}
+.calendar-today-btn {
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Kartu artikel: gambar seragam (poster portrait tidak lagi membuat kartu timpang) */
+.article-card {
+  border: 0;
+  border-radius: 1rem;
+  overflow: hidden;
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+.article-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.12) !important;
+}
+.article-card .card-footer {
+  padding-bottom: 1.25rem;
+}
+
+/* Footer: tautan tidak lagi menempel dengan teks */
+.footer-custom a {
+  text-underline-offset: 3px;
+}

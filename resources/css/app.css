@@ -8,6 +8,17 @@
 @source '../**/*.blade.php';
 @source '../**/*.js';
 
+/*
+ * Bootstrap dan Tailwind sama-sama punya kelas `.collapse`.
+ * Di Tailwind artinya `visibility: collapse` (elemen disembunyikan), sehingga
+ * menu navbar dan accordion Bootstrap tidak pernah terlihat walaupun sudah dibuka.
+ * Bootstrap sendiri menyembunyikan `.collapse` lewat `display: none`, jadi
+ * aturan di bawah ini aman: ia hanya membatalkan efek kelas milik Tailwind.
+ */
+.collapse {
+    visibility: visible;
+}
+
 @theme {
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';

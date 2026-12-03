@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="id">
  <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -201,7 +201,7 @@
       </div>
     </div>
 
-    <div class="row gx-5 align-items-center">
+    <div class="row gx-4 gx-lg-5 align-items-center">
       <!-- Ilustrasi -->
       <div class="col-lg-4 mb-4 mb-lg-0 d-flex justify-content-center">
         <div class="position-relative" style="max-width:300px;">
@@ -248,7 +248,7 @@
 {{-- Simulasi Uji Kompetensi (Bank Soal) --}}
 <section class="py-5 bg-light" id="simulasi" aria-labelledby="simulasi-title">
   <div class="container py-lg-4">
-    <div class="row align-items-center g-5">
+    <div class="row align-items-center g-4 g-lg-5">
       <div class="col-lg-5" data-aos="fade-right" data-aos-duration="1000">
         <span class="badge rounded-pill text-bg-info mb-3">Fitur Baru</span>
         <h2 id="simulasi-title" class="fw-bold mb-3">Simulasi Uji Kompetensi Berbasis CAT</h2>
@@ -333,10 +333,11 @@
 
 
 {{-- Kalender Pembelajaran --}}
-<section class="ftco-section mt-5 py-5">
-  <h1 class="text-center mb-5 mt-5" data-aos="fade-down" data-aos-delay="200" data-aos-duration="1000">
+<section class="ftco-section py-5" id="calendar-section">
+  <h2 class="section-title text-center mb-2" data-aos="fade-down" data-aos-delay="200" data-aos-duration="1000">
     Kalender dan Daftar Pelatihan
-  </h1>
+  </h2>
+  <p class="text-center text-muted mb-4 px-3">Pilih tanggal yang bertanda hijau untuk melihat pelatihan pada hari itu.</p>
 
   <div class="container">
     <div class="calendar-section-wrapper p-4 p-md-5">
@@ -345,7 +346,7 @@
         <div class="col-md-12 col-lg-4 mt-4" data-aos="fade-right" data-aos-delay="200" data-aos-duration="1000">
           <div class="elegant-calencar">
             <div class="wrap-header d-flex align-items-center">
-              <p id="reset" class="me-2 btn btn-sm btn-outline-secondary">Date</p>
+              <button type="button" id="reset" class="me-2 btn btn-sm btn-light calendar-today-btn" title="Kembali ke hari ini">Hari ini</button>
               <div id="header" class="p-0 w-100 d-flex justify-content-between">
                 <div class="pre-button"><i class="fa fa-chevron-left"></i></div>
                 <div class="head-info text-center">
@@ -359,13 +360,13 @@
               <table id="calendar" class="text-center">
                 <thead>
                   <tr>
-                    <th>Sun</th>
-                    <th>Mon</th>
-                    <th>Tue</th>
-                    <th>Wed</th>
-                    <th>Thu</th>
-                    <th>Fri</th>
-                    <th>Sat</th>
+                    <th>Min</th>
+                    <th>Sen</th>
+                    <th>Sel</th>
+                    <th>Rab</th>
+                    <th>Kam</th>
+                    <th>Jum</th>
+                    <th>Sab</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -383,9 +384,9 @@
         </div>
 
         <!-- Kolom Kanan: Card Pelatihan -->
-        <div class="col-md-8 mt-4">
-          <h4 class="mb-3">Daftar Pelatihan</h4>
-          <div id="pelatihan-list" class="row g-3">
+        <div class="col-md-12 col-lg-8 mt-4">
+          <h3 id="pelatihan-list-title" class="h4 fw-bold mb-3">Pelatihan Terdekat</h3>
+          <div id="pelatihan-list" class="row g-3" aria-live="polite">
             <p class="text-muted">Klik tanggal di kalender untuk melihat pelatihan.</p>
           </div>
         </div>
@@ -395,80 +396,109 @@
 </section>
 
 <script>
+// Data pelatihan dari controller (window.pelatihanData) diisi di bagian bawah halaman.
+(function () {
+    const namaBulan = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
 
-document.addEventListener("click", function (e) {
-    if (e.target.classList.contains("calendar-day") && e.target.dataset.date) {
-        renderPelatihan(e.target.dataset.date);
-    }
-});
-
-function renderPelatihan(date) {
-    const container = document.getElementById("pelatihan-list");
-    container.innerHTML = "";
-
-    const filtered = (window.pelatihanData || []).filter(item => item.date === date);
-
-    if (filtered.length === 0) {
-        container.innerHTML = `<div class="col-12"><p class="text-muted">Tidak ada pelatihan di tanggal ini.</p></div>`;
-        return;
+    // Judul & deskripsi pelatihan berasal dari database (diisi admin/instruktur),
+    // jadi wajib di-escape sebelum dimasukkan lewat innerHTML (mencegah XSS).
+    function escapeHtml(value) {
+        return String(value ?? "").replace(/[&<>"']/g, ch => ({
+            "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+        })[ch]);
     }
 
-    const levelColors = {
-        "Beginner": "#1E90FF",
-        "Intermediate": "#FFC107",
-        "Advanced": "#2E8B57",
-        "Umum": "#6f42c1"
+    function formatTanggal(iso) {
+        if (!iso) return "";
+        const [y, m, d] = iso.split("-").map(Number);
+        return `${d} ${namaBulan[m - 1]} ${y}`;
+    }
+
+    function todayIso() {
+        const t = new Date();
+        return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
+    }
+
+    // Pelatihan bisa berlangsung beberapa hari: tampilkan di setiap tanggal antara mulai dan selesai.
+    window.pelatihanOnDate = function (date) {
+        return (window.pelatihanData || []).filter(item =>
+            item.date === date || (item.end_date && item.date <= date && date <= item.end_date)
+        );
     };
 
-    let cardsHTML = "";
-    filtered.forEach(item => {
-        const headerColor = levelColors[item.level] || "#6c757d";
-        const endTimeStr = item.end_time ? ` - ${item.end_time}` : '';
-        const endDateStr = item.end_date && item.end_date !== item.date ? `<br><small class="text-white">s/d ${item.end_date}</small>` : '';
-        cardsHTML += `
-            <div class="col-md-4">
-                <div class="cardCalendar shadow-sm border-0 rounded-4 h-100">
-                    <div class="cardCalendar-header text-white fw-bold p-3 d-flex justify-content-between align-items-center" 
-                        style="background-color: ${headerColor}; border-top-left-radius: 1rem; border-top-right-radius: 1rem;">
-                        <div>
-                            ${item.title}
-                            ${endDateStr}
-                        </div>
-                        <span class="badge bg-white text-dark small">${item.level}</span>
+    function cardHTML(item) {
+        const jam = item.start_time
+            ? `${escapeHtml(item.start_time)}${item.end_time ? " - " + escapeHtml(item.end_time) : ""}`
+            : "";
+        const periode = item.end_date && item.end_date !== item.date
+            ? `${formatTanggal(item.date)} &ndash; ${formatTanggal(item.end_date)}`
+            : formatTanggal(item.date);
+
+        return `
+            <div class="col-md-6 col-xl-4">
+                <div class="cardCalendar shadow-sm border-0 rounded-4 h-100 d-flex flex-column">
+                    <div class="cardCalendar-header text-white fw-bold p-3">
+                        <span class="badge bg-white text-dark small mb-2">${escapeHtml(item.level)}</span>
+                        <div>${escapeHtml(item.title)}</div>
                     </div>
-                    <div class="cardCalendar-body p-3">
-                        <p class="text-muted small mb-3">${item.description}</p>
+                    <div class="cardCalendar-body p-3 d-flex flex-column flex-grow-1">
+                        <p class="text-muted small mb-3">${escapeHtml(item.description)}</p>
                         <div class="d-flex align-items-center mb-2 small">
-                            <i class="fa fa-clock me-2 text-primary"></i> 
-                            <strong>${item.start_time}${endTimeStr}</strong>
+                            <i class="fa fa-calendar-days me-2 text-primary" aria-hidden="true"></i> ${periode}
                         </div>
-                        <div class="d-flex align-items-center mb-2 small">
-                            <i class="fa fa-hourglass-half me-2 text-info"></i> ${item.duration}
+                        ${jam ? `<div class="d-flex align-items-center mb-2 small">
+                            <i class="fa fa-clock me-2 text-primary" aria-hidden="true"></i> <strong>${jam}</strong>
+                        </div>` : ""}
+                        <div class="d-flex align-items-center mb-3 small">
+                            <i class="fa fa-hourglass-half me-2 text-info" aria-hidden="true"></i> ${escapeHtml(item.duration)}
                         </div>
-                        <div class="text-warning mb-3">
-                            <i class="fas fa-star"></i>
-                            <i class="fas fa-star"></i>
-                            <i class="fas fa-star"></i>
-                            <i class="fas fa-star"></i>
-                            <i class="fas fa-star"></i>
-                            <small class="text-muted ms-1">(5.0)</small>
-                        </div>
-                        <a href="${item.url}" class="btn btn-outline-primary btn-sm w-100 rounded-pill" 
-                           title="{{ Auth::guest() ? 'Silakan login untuk melihat detail' : '' }}">
-                           Lihat Detail
+                        <a href="${escapeHtml(item.url)}" class="btn btn-outline-primary btn-sm w-100 rounded-pill mt-auto">
+                            Lihat Detail
                         </a>
                     </div>
                 </div>
-            </div>
-        `;
-    });
+            </div>`;
+    }
 
-    container.innerHTML = cardsHTML;
+    function tampilkan(judul, items, pesanKosong) {
+        const container = document.getElementById("pelatihan-list");
+        const title = document.getElementById("pelatihan-list-title");
+        if (!container) return;
+        if (title) title.textContent = judul;
 
-   if (typeof animatePelatihanCards === "function") {
-    animatePelatihanCards();
-}
-}
+        container.innerHTML = items.length
+            ? items.map(cardHTML).join("")
+            : `<div class="col-12"><div class="pelatihan-empty">${pesanKosong}</div></div>`;
+
+        if (items.length && typeof window.animatePelatihanCards === "function") {
+            window.animatePelatihanCards();
+        }
+    }
+
+    // Dipanggil oleh calendar_function.js saat tanggal diklik.
+    window.renderPelatihan = function (date) {
+        tampilkan(
+            `Pelatihan ${formatTanggal(date)}`,
+            window.pelatihanOnDate(date),
+            "Tidak ada pelatihan pada tanggal ini. Pilih tanggal yang bertanda hijau."
+        );
+    };
+
+    // Tampilan awal: kolom kanan tidak lagi kosong, langsung berisi pelatihan terdekat.
+    window.renderPelatihanMendatang = function () {
+        const today = todayIso();
+        const mendatang = (window.pelatihanData || [])
+            .filter(item => (item.end_date || item.date) >= today)
+            .slice(0, 3);
+        tampilkan(
+            "Pelatihan Terdekat",
+            mendatang,
+            "Belum ada jadwal pelatihan terdekat. Pantau terus halaman ini untuk jadwal berikutnya."
+        );
+    };
+
+    document.addEventListener("DOMContentLoaded", window.renderPelatihanMendatang);
+})();
 </script>
 
 {{-- Kalender Pembelajaran --}}
@@ -517,10 +547,6 @@ function renderPelatihan(date) {
     </section>
 
     <style>
-      .pimpinan-card:hover {
-        transform: translateY(-5px);
-        box-shadow: 0 10px 20px rgba(0,0,0,0.1) !important;
-      }
       .text-gradient {
         background: linear-gradient(45deg, #0d6efd, #0dcaf0);
         -webkit-background-clip: text;
@@ -532,7 +558,7 @@ function renderPelatihan(date) {
 {{-- Article --}}
 <div class="article py-5" id="article">
   <div class="container">
-    <h1 class="text-center mb-5">Artikel</h1>
+    <h2 class="section-title text-center mb-5">Artikel</h2>
 
     <!-- Swiper -->
     <div class="swiper mySwiper">
@@ -540,9 +566,7 @@ function renderPelatihan(date) {
 
         {{-- Card 1 --}}
         <div class="swiper-slide">
-          <div class="card h-100 shadow-sm" style="transition: transform 0.3s ease-in-out;"
-               onmouseover="this.style.transform='scale(1.05)'"
-               onmouseout="this.style.transform='scale(1)'">
+          <div class="card h-100 shadow-sm article-card">
             <img src="{{ asset('image/image1.jpg') }}" class="card-img-top" alt="Artikel 1">
             <div class="card-body">
               <h5 class="card-title">Rapat Perdana Team Jalur ASN</h5>
@@ -556,9 +580,7 @@ function renderPelatihan(date) {
 
         {{-- Card 2 --}}
         <div class="swiper-slide">
-          <div class="card h-100 shadow-sm" style="transition: transform 0.3s ease-in-out;"
-               onmouseover="this.style.transform='scale(1.05)'"
-               onmouseout="this.style.transform='scale(1)'">
+          <div class="card h-100 shadow-sm article-card">
             <img src="{{ asset('image/image2.jpg') }}" class="card-img-top" alt="Artikel 2">
             <div class="card-body">
               <h5 class="card-title">Hasil Rapat Perdana Team Jalur ASN</h5>
@@ -572,9 +594,7 @@ function renderPelatihan(date) {
 
         {{-- Card 3: Majalah Insight ASN --}}
         <div class="swiper-slide">
-          <div class="card h-100 shadow-sm" style="transition: transform 0.3s ease-in-out;"
-               onmouseover="this.style.transform='scale(1.05)'"
-               onmouseout="this.style.transform='scale(1)'">
+          <div class="card h-100 shadow-sm article-card">
             <img src="{{ asset('image/banner_insight_asn.png') }}" class="card-img-top" alt="Majalah Insight ASN">
             <div class="card-body">
               <h5 class="card-title">Edisi Perdana: Majalah Insight ASN</h5>
@@ -586,39 +606,6 @@ function renderPelatihan(date) {
           </div>
         </div>
       
-        {{-- Card 4 --}}
-        <!-- <div class="swiper-slide">
-          <div class="card h-100 shadow-sm" style="transition: transform 0.3s ease-in-out;"
-               onmouseover="this.style.transform='scale(1.05)'"
-               onmouseout="this.style.transform='scale(1)'">
-            <img src="{{ asset('image/image3.jpg') }}" class="card-img-top" alt="Artikel 3">
-            <div class="card-body">
-              <h5 class="card-title">Rizky Leader Falling in Love ♡</h5>
-              <p class="card-text">Rizky Leader Jatuh Cinta pada Rekrutan Anggota Terbaru</p>
-            </div>
-            <div class="card-footer bg-white border-top-0">
-              <a href="#" class="btn btn-primary btn-sm">Baca Selengkapnya</a>
-            </div>
-          </div>
-        </div> -->
-
-        {{-- Card 5 --}}
-        <!-- <div class="swiper-slide">
-          <div class="card h-100 shadow-sm" style="transition: transform 0.3s ease-in-out;"
-               onmouseover="this.style.transform='scale(1.05)'"
-               onmouseout="this.style.transform='scale(1)'">
-            <img src="{{ asset('image/image3.jpg') }}" class="card-img-top" alt="Artikel 3">
-            <div class="card-body">
-              <h5 class="card-title">Rizky Leader Falling in Love ♡</h5>
-              <p class="card-text">Rizky Leader Jatuh Cinta pada Rekrutan Anggota Terbaru</p>
-            </div>
-            <div class="card-footer bg-white border-top-0">
-              <a href="#" class="btn btn-primary btn-sm">Baca Selengkapnya</a>
-            </div>
-          </div>
-        </div> -->
-
-
       </div>
 
       <!-- Navigasi & Pagination -->
@@ -667,12 +654,11 @@ function renderPelatihan(date) {
 
     <!-- Copyright -->
     <section class="text-center py-2">
-      © JALUR ASN 2025<a href="https://bpsdmsultra.my.id/" class="fw-bold">BPSDM PEMPROV SULTRA</a>
+      © {{ date('Y') }} Jalur ASN &middot; <a href="https://bpsdmsultra.my.id/" class="fw-bold">BPSDM Provinsi Sulawesi Tenggara</a>
     </section>
   </div>
 </footer>
 
-  <script src="https://code.jquery.com/jquery-3.6.0.min.js" integrity="sha384-/xUj+QAT/7rjG5Qbqseb3CidRub9pzQZAlPfMwVz6I6+w4n1vCtbmZh9rqx8uxFZ" crossorigin="anonymous"></script>
   <script>
     // Global pelatihan data for the calendar script
     window.pelatihanData = @json($pelatihan ?? []);
