@@ -1,26 +1,43 @@
+// Kalender pelatihan di landing page (welcome.blade.php).
+// File ini ikut dimuat lewat app.js di semua halaman, jadi harus berhenti
+// diam-diam bila elemen kalender landing page tidak ada.
 document.addEventListener("DOMContentLoaded", function () {
     const calendar = document.getElementById("calendar");
-    const monthNames = [
-        "January", "February", "March", "April", "May", "June",
-        "July", "August", "September", "October", "November", "December"
-    ];
-
     const headDay = document.querySelector(".head-day");
     const headMonth = document.querySelector(".head-month");
-
     const prevButton = document.querySelector(".pre-button");
     const nextButton = document.querySelector(".next-button");
     const resetButton = document.getElementById("reset");
+
+    if (!calendar || !headDay || !headMonth || !prevButton || !nextButton || !resetButton) {
+        return;
+    }
+
+    const monthNames = [
+        "Januari", "Februari", "Maret", "April", "Mei", "Juni",
+        "Juli", "Agustus", "September", "Oktober", "November", "Desember"
+    ];
+
+    const render = (date) => {
+        if (typeof window.renderPelatihan === "function") {
+            window.renderPelatihan(date);
+        }
+    };
+
+    const hasEvent = (date) => {
+        if (typeof window.pelatihanOnDate === "function") {
+            return window.pelatihanOnDate(date).length > 0;
+        }
+        return (window.pelatihanData || []).some(item => item.date === date);
+    };
 
     let today = new Date();
     let currentMonth = today.getMonth();
     let currentYear = today.getFullYear();
     let selectedDate = formatDate(today);
 
-    // Render awal kalender
     renderCalendar(currentMonth, currentYear);
 
-    
     prevButton.addEventListener("click", function () {
         currentMonth--;
         if (currentMonth < 0) {
@@ -45,42 +62,44 @@ document.addEventListener("DOMContentLoaded", function () {
         currentYear = today.getFullYear();
         selectedDate = formatDate(today);
         renderCalendar(currentMonth, currentYear);
+        if (typeof window.renderPelatihanMendatang === "function") {
+            window.renderPelatihanMendatang();
+        }
     });
 
-   
-    calendar.addEventListener("click", function (e) {if (e.target.classList.contains("calendar-day") && e.target.dataset.date) {
-        selectedDate = e.target.dataset.date;
-        
-       
+    calendar.addEventListener("click", function (e) {
+        const cell = e.target.closest(".calendar-day");
+        if (!cell || !cell.dataset.date) return;
+
+        selectedDate = cell.dataset.date;
         const parts = selectedDate.split("-");
-        headDay.textContent = parseInt(parts[2], 10); 
-        headMonth.textContent = `${monthNames[parseInt(parts[1], 10) - 1].toUpperCase()} - ${parts[0]}`;
+        headDay.textContent = parseInt(parts[2], 10);
+        headMonth.textContent = `${monthNames[parseInt(parts[1], 10) - 1].toUpperCase()} ${parts[0]}`;
 
         highlightSelectedDate();
-        renderPelatihan(selectedDate);
-    }
+        render(selectedDate);
     });
 
-    function renderCalendar(month, year) { 
-    let displayDate = today;
-    if (selectedDate) {
-        const parts = selectedDate.split("-");
-        displayDate = new Date(parts[0], parts[1] - 1, parts[2]);
-    }
+    function renderCalendar(month, year) {
+        let displayDate = today;
+        if (selectedDate) {
+            const parts = selectedDate.split("-");
+            displayDate = new Date(parts[0], parts[1] - 1, parts[2]);
+        }
 
-    
-    headDay.textContent = displayDate.getDate();
-    headMonth.textContent = `${monthNames[month].toUpperCase()} - ${year}`;
+        headDay.textContent = displayDate.getDate();
+        headMonth.textContent = `${monthNames[month].toUpperCase()} ${year}`;
 
-   
-    const cells = calendar.querySelectorAll("tbody td");
-    cells.forEach(cell => {
-        cell.textContent = "";
-        cell.dataset.date = "";
-        cell.classList.remove("selected");
+        const todayStr = formatDate(new Date());
+        const cells = calendar.querySelectorAll("tbody td");
+        cells.forEach(cell => {
+            cell.textContent = "";
+            cell.dataset.date = "";
+            // Semua penanda dibersihkan. Dulu hanya "selected" yang dihapus,
+            // sehingga "today" dan "has-event" ikut terbawa ke bulan lain.
+            cell.classList.remove("selected", "today", "has-event");
         });
 
-        
         const firstDay = new Date(year, month, 1).getDay();
         const daysInMonth = new Date(year, month + 1, 0).getDate();
 
@@ -88,38 +107,22 @@ document.addEventListener("DOMContentLoaded", function () {
         for (let i = firstDay; i < daysInMonth + firstDay; i++) {
             const cell = cells[i];
             if (!cell) continue;
-            const thisDate = new Date(year, month, date);
-            const formatted = formatDate(thisDate);
+            const formatted = formatDate(new Date(year, month, date));
 
             cell.textContent = date;
             cell.dataset.date = formatted;
 
-           
-            if (formatted === formatDate(new Date())) {
-                cell.classList.add("today");
-            }
-
-           
-            if (formatted === selectedDate) {
-                cell.classList.add("selected");
-            }
-
-            // Highlight dates with events from global pelatihanData
-            if (window.pelatihanData && window.pelatihanData.some(item => item.date === formatted)) {
-                cell.classList.add("has-event");
-            }
+            if (formatted === todayStr) cell.classList.add("today");
+            if (formatted === selectedDate) cell.classList.add("selected");
+            if (hasEvent(formatted)) cell.classList.add("has-event");
 
             date++;
         }
     }
 
     function highlightSelectedDate() {
-        const cells = calendar.querySelectorAll(".calendar-day");
-        cells.forEach(cell => {
-            cell.classList.remove("selected");
-            if (cell.dataset.date === selectedDate) {
-                cell.classList.add("selected");
-            }
+        calendar.querySelectorAll(".calendar-day").forEach(cell => {
+            cell.classList.toggle("selected", cell.dataset.date === selectedDate);
         });
     }
 

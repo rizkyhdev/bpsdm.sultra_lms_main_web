@@ -31,27 +31,17 @@ function animatePelatihanCards() {
     gsap.set(".cardCalendar", { clearProps: "all" });
     gsap.from(".cardCalendar", {
         opacity: 0,
-        y: 80,
-        rotate: 3,
-        scale: 0.95,
-        duration: 0.8,
-        stagger: 0.15,
+        y: 40,
+        duration: 0.6,
+        stagger: 0.1,
         ease: "power2.out"
     });
-
-    ScrollTrigger.refresh();
+    // Catatan: dulu ada `ScrollTrigger.refresh()` di sini, padahal plugin
+    // ScrollTrigger tidak pernah di-import, sehingga selalu error di console.
 }
 
-
-
-
-document.addEventListener("click", function (e) {
-    if (e.target.classList.contains("calendar-day") && e.target.dataset.date) {
-        const selectedDate = e.target.dataset.date;
-        renderPelatihan(selectedDate);
-
-        if (typeof animatePelatihanCards === "function") {
-            animatePelatihanCards();
-        }
-    }
-});
+// File ini adalah ES module (lewat Vite), jadi fungsinya tidak otomatis global.
+// Dibuka ke `window` agar bisa dipanggil oleh renderPelatihan() di welcome.blade.php.
+// Listener klik tanggal di sini dihapus: kalender sudah memanggil renderPelatihan()
+// dari calendar_function.js, sehingga dulu daftar pelatihan dirender 3x per klik.
+window.animatePelatihanCards = animatePelatihanCards;

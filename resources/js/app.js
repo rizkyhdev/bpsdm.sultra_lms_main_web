@@ -23,12 +23,24 @@ Splitting();
 // Swiper. JS
 import Swiper from 'swiper/bundle';
 import 'swiper/css/bundle';
-const swiper = new Swiper(".mySwiper",{
-        slidesPerView: 3,
-        spaceBetween: 30,
-        loop: true,
-        centeredSlides: true,
+const artikelSwiperEl = document.querySelector(".mySwiper");
+
+// app.js dimuat di semua halaman; slider artikel hanya ada di landing page.
+if (artikelSwiperEl) {
+    const jumlahSlide = artikelSwiperEl.querySelectorAll(".swiper-slide").length;
+
+    new Swiper(artikelSwiperEl, {
+        slidesPerView: 1,
+        spaceBetween: 24,
+        // `loop: true` butuh slide lebih banyak dari slidesPerView. Dengan hanya
+        // 3 artikel loop jadi rusak, jadi dipakai `rewind` (kembali ke awal).
+        rewind: true,
         watchSlidesProgress: true,
+        // Sebelumnya selalu 3 kartu per layar, termasuk di HP (kartu jadi terjepit).
+        breakpoints: {
+            768: { slidesPerView: Math.min(2, jumlahSlide) },
+            1200: { slidesPerView: Math.min(3, jumlahSlide) },
+        },
         pagination: {
             el: ".swiper-pagination",
             clickable: true,
@@ -38,44 +50,13 @@ const swiper = new Swiper(".mySwiper",{
             prevEl: ".swiper-button-prev",
         },
         autoplay: {
-            delay: 3000,
+            delay: 4000,
             disableOnInteraction: false,
+            pauseOnMouseEnter: true,
         },
-        on: {
-            init: function () {
-                // Pindahkan pagination ke luar wrapper
-                const swiperEl = document.querySelector(".mySwiper");
-                const paginationEl = swiperEl.querySelector(".swiper-pagination");
-                swiperEl.parentNode.appendChild(paginationEl);
-            },
-            progress: function () {
-                for (let i = 0; i < this.slides.length; i++) {
-                    const slide = this.slides[i];
-                    const progress = slide.progress;
-
-                    // Reset default
-                    slide.style.opacity = 0.3;
-                    slide.style.transform = "scale(0.85)";
-                    slide.style.filter = "blur(4px)";
-
-                    if (Math.abs(progress) < 0.5) {
-                        slide.style.opacity = 1;
-                        slide.style.transform = "scale(1)";
-                        slide.style.filter = "blur(0)";
-                    } else if (Math.abs(progress) < 1.5) {
-                        slide.style.opacity = 0.7;
-                        slide.style.transform = "scale(0.9)";
-                        slide.style.filter = "blur(2px)";
-                    }
-                }
-            },
-            setTransition: function (duration) {
-                for (let i = 0; i < this.slides.length; i++) {
-                    this.slides[i].style.transition = duration + "ms";
-                }
-            }
-        }
+        // Catatan: handler `init` lama memindahkan `.swiper-pagination` dari dalam
+        // slider, padahal elemen itu memang sudah di luar slider di HTML, sehingga
+        // `appendChild(null)` melempar error. Efek blur/scale antarslide juga dihapus
+        // karena membuat kartu di samping tidak terbaca.
     });
-
-
-
+}
