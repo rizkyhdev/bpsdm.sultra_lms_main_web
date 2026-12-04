@@ -316,6 +316,163 @@ class SimulationTest extends TestCase
         $this->assertTrue($attempt->completed_at->equalTo($attempt->ends_at));
     }
 
+    /**
+     * Jawab $benar soal pertama dengan benar dan $salah soal berikutnya dengan salah; sisanya kosong.
+     *
+     * @return array{0: \Illuminate\Support\Collection<int, SimulationQuestion>, 1: list<int>}
+     */
+    private function answerPattern(SimulationAttempt $attempt, int $benar, int $salah): array
+    {
+        $questions = SimulationQuestion::findMany($attempt->question_ids)->keyBy('id');
+        $ids = $attempt->question_ids;
+
+        foreach (array_slice($ids, 0, $benar) as $id) {
+            $this->answer($attempt, $questions[$id], $questions[$id]->kunci_jawaban)->assertOk();
+        }
+        foreach (array_slice($ids, $benar, $salah) as $id) {
+            $this->answer($attempt, $questions[$id], $this->wrongOption($questions[$id]))->assertOk();
+        }
+
+        return [$questions, $ids];
+    }
+
+    public function test_score_in_range_gets_one_second_attempt_on_wrong_and_unanswered_questions(): void
+    {
+        $attempt = $this->startAttempt($this->student(), 20, 20);
+        // 10 benar dari 20 soal (rentang 20 soal: 9-12 benar); 5 salah; 5 tidak dijawab.
+        [$questions, $ids] = $this->answerPattern($attempt, 10, 5);
+        $salah = array_slice($ids, 10, 5);
+        $kosong = array_slice($ids, 15, 5);
+
+        $this->post(route('student.simulasi.finish', $attempt))
+            ->assertRedirect(route('student.simulasi.exam', $attempt))
+            ->assertSessionHas('success');
+
+        $attempt->refresh();
+        $this->assertNull($attempt->completed_at);
+        $this->assertSame(10, $attempt->skor_awal);
+        // Soal yang salah dan yang belum dijawab, sesuai urutan soal.
+        $this->assertSame([...$salah, ...$kosong], $attempt->soal_perbaikan);
+        $this->assertSame('Kesempatan Kedua', $attempt->status_label);
+
+        // Hanya soal yang salah atau belum dijawab yang ditampilkan.
+        $this->get(route('student.simulasi.exam', $attempt))
+            ->assertOk()
+            ->assertSee('Kesempatan Kedua')
+            ->assertSee('Soal 1 dari 10')
+            ->assertSee('Jawaban sebelumnya (salah)');
+        $this->get(route('student.simulasi.exam', [$attempt, 11]))->assertRedirect(route('student.simulasi.exam', $attempt));
+
+        // Soal yang sudah benar tidak dapat diubah.
+        $benar = $questions[$ids[0]];
+        $this->answer($attempt, $benar, $this->wrongOption($benar))->assertUnprocessable()->assertJsonValidationErrors('question_id');
+
+        // Jawaban salah yang sama tidak boleh dipilih lagi.
+        $pertama = $questions[$salah[0]];
+        $this->answer($attempt, $pertama, $this->wrongOption($pertama))->assertUnprocessable()->assertJsonValidationErrors('jawaban');
+
+        // Perbaiki dua soal: satu menjadi benar, satu tetap salah dengan pilihan lain.
+        $this->answer($attempt, $pertama, $pertama->kunci_jawaban)->assertOk()->assertJson(['terjawab' => 1]);
+        $kedua = $questions[$salah[1]];
+        $pilihanLain = collect(SimulationQuestion::OPTIONS)
+            ->first(fn ($opsi) => $opsi !== $kedua->kunci_jawaban && $opsi !== $this->wrongOption($kedua));
+        $this->answer($attempt, $kedua, $pilihanLain)->assertOk()->assertJson(['terjawab' => 2]);
+
+        // Soal yang tadinya belum dijawab sekarang dapat dijawab.
+        $soalKosong = $questions[$kosong[0]];
+        $this->answer($attempt, $soalKosong, $soalKosong->kunci_jawaban)->assertOk()->assertJson(['terjawab' => 3]);
+
+        // Menekan "Selesai" lagi langsung menilai: tidak ada kesempatan ketiga.
+        $this->post(route('student.simulasi.finish', $attempt))->assertRedirect(route('student.simulasi.result', $attempt));
+
+        $attempt->refresh();
+        $this->assertNotNull($attempt->completed_at);
+        $this->assertSame(12, $attempt->skor);
+        $this->assertSame(10, $attempt->skor_awal);
+        $this->assertSame(60, $attempt->nilai());
+
+        $this->get(route('student.simulasi.result', $attempt))->assertOk()->assertSee('Kesempatan kedua digunakan');
+    }
+
+    public function test_second_attempt_range_is_scaled_to_the_question_count(): void
+    {
+        $simulation = app(SimulationService::class);
+
+        // Rentang 45-64 berlaku untuk 100 soal; jumlah soal lain disesuaikan (>= 45% dan < 65% benar).
+        $this->assertSame([45, 64], $simulation->rentangKesempatanKedua(100));
+        $this->assertSame([32, 45], $simulation->rentangKesempatanKedua(70));
+        $this->assertSame([23, 32], $simulation->rentangKesempatanKedua(50));
+        $this->assertSame([68, 97], $simulation->rentangKesempatanKedua(150));
+        $this->assertSame([9, 12], $simulation->rentangKesempatanKedua(20));
+
+        // 20 soal: 9 benar (batas bawah) mendapat kesempatan kedua.
+        $attempt = $this->startAttempt($this->student(), 20, 20);
+        $this->answerPattern($attempt, 9, 3);
+        $this->post(route('student.simulasi.finish', $attempt))->assertRedirect(route('student.simulasi.exam', $attempt));
+        $this->assertTrue($attempt->fresh()->inSecondAttempt());
+
+        // 12 benar (batas atas) mendapat kesempatan kedua.
+        $attempt = $this->startAttempt($this->student(), 0, 20);
+        $this->answerPattern($attempt, 12, 8);
+        $this->post(route('student.simulasi.finish', $attempt))->assertRedirect(route('student.simulasi.exam', $attempt));
+
+        // 13 benar (di atas batas) langsung selesai.
+        $attempt = $this->startAttempt($this->student(), 0, 20);
+        $this->answerPattern($attempt, 13, 7);
+        $this->post(route('student.simulasi.finish', $attempt))->assertRedirect(route('student.simulasi.result', $attempt));
+        $this->assertNull($attempt->fresh()->skor_awal);
+
+        // 8/20 = 40 (di bawah batas) langsung selesai.
+        $attempt = $this->startAttempt($this->student(), 0, 20);
+        $this->answerPattern($attempt, 8, 12);
+        $this->post(route('student.simulasi.finish', $attempt))->assertRedirect(route('student.simulasi.result', $attempt));
+        $this->assertSame(8, $attempt->fresh()->skor);
+    }
+
+    public function test_no_second_attempt_when_time_is_up(): void
+    {
+        // Dikirim otomatis oleh browser karena waktu habis.
+        $attempt = $this->startAttempt($this->student(), 20, 20);
+        $this->answerPattern($attempt, 10, 5);
+        $this->post(route('student.simulasi.finish', $attempt), ['otomatis' => 1])
+            ->assertRedirect(route('student.simulasi.result', $attempt));
+        $this->assertNull($attempt->fresh()->skor_awal);
+
+        // Waktu sudah habis di server.
+        $attempt = $this->startAttempt($this->student(), 0, 20);
+        $this->answerPattern($attempt, 10, 5);
+        $this->travel($attempt->durasi_menit + 1)->minutes();
+        $this->post(route('student.simulasi.finish', $attempt))->assertRedirect(route('student.simulasi.result', $attempt));
+        $this->assertNull($attempt->fresh()->skor_awal);
+    }
+
+    public function test_time_running_out_during_second_attempt_keeps_the_corrections(): void
+    {
+        $attempt = $this->startAttempt($this->student(), 20, 20);
+        [$questions, $ids] = $this->answerPattern($attempt, 10, 5);
+        $this->post(route('student.simulasi.finish', $attempt))->assertRedirect(route('student.simulasi.exam', $attempt));
+
+        $soal = $questions[$ids[10]];
+        $this->answer($attempt->fresh(), $soal, $soal->kunci_jawaban)->assertOk();
+
+        $this->travel($attempt->durasi_menit + 1)->minutes();
+        $this->get(route('student.simulasi.exam', $attempt))->assertRedirect(route('student.simulasi.result', $attempt));
+
+        $attempt->refresh();
+        $this->assertSame(11, $attempt->skor);
+        $this->assertSame(10, $attempt->skor_awal);
+    }
+
+    public function test_second_attempt_can_be_turned_off(): void
+    {
+        config(['simulasi.kesempatan_kedua.aktif' => false]);
+
+        $attempt = $this->startAttempt($this->student(), 20, 20);
+        $this->answerPattern($attempt, 10, 5);
+        $this->post(route('student.simulasi.finish', $attempt))->assertRedirect(route('student.simulasi.result', $attempt));
+        $this->assertSame(10, $attempt->fresh()->skor);
+    }
+
     public function test_landing_page_presents_the_simulation(): void
     {
         SimulationQuestion::factory()->count(4)->create();
