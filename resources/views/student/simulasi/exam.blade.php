@@ -4,9 +4,15 @@
 
 @section('content')
 @php
-    $total = $attempt->jumlah_soal;
-    $terjawab = $answers->count();
+    $total = count($soal);
+    // Saat kesempatan kedua, jawaban salah sebelumnya tidak dihitung sebagai "sudah diperbaiki".
+    $jawabanAwal = $attempt->previousAnswerFor($question->id);
     $jawabanSaatIni = $answers->get($question->id);
+    if ($jawabanSaatIni !== null && $jawabanSaatIni === $jawabanAwal) {
+        $jawabanSaatIni = null;
+    }
+    $sudahDijawab = fn (int $id) => $answers->has($id) && $answers->get($id) !== $attempt->previousAnswerFor($id);
+    $labelTerjawab = $kesempatanKedua ? 'Diperbaiki' : 'Terjawab';
 @endphp
 
 <style>
@@ -18,15 +24,29 @@
 <div class="container-fluid">
     @include('partials._flash')
 
+    @if ($kesempatanKedua)
+        <div class="alert alert-info d-flex gap-3 align-items-start" role="note">
+            <i class="bi bi-arrow-counterclockwise fs-4" aria-hidden="true"></i>
+            <div>
+                <strong>Kesempatan Kedua.</strong>
+                Di bawah ini hanya soal yang sebelumnya Anda jawab <strong>salah</strong> atau <strong>belum dijawab</strong>.
+                Kerjakan ulang soal-soal ini. Soal yang sudah benar tidak berubah, dan sisa waktu tetap berjalan.
+            </div>
+        </div>
+    @endif
+
     {{-- Progres & sisa waktu --}}
     <div class="card shadow-sm border-0 mb-4 sticky-top" style="border-radius: 12px; top: 1rem; z-index: 1010;">
         <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-3">
             <div>
                 <div class="text-muted small">{{ $attempt->token?->sesi }}</div>
-                <h1 class="h5 fw-bold mb-0">Soal {{ $nomor }} dari {{ $total }}</h1>
+                <h1 class="h5 fw-bold mb-0">
+                    @if ($kesempatanKedua)<span class="badge bg-info text-dark align-middle me-1">Kesempatan Kedua</span>@endif
+                    Soal {{ $nomor }} dari {{ $total }}
+                </h1>
             </div>
             <div class="d-flex align-items-center gap-3">
-                <span class="text-muted small">Terjawab <strong class="text-body" data-terjawab>{{ $terjawab }}</strong> / {{ $total }}</span>
+                <span class="text-muted small">{{ $labelTerjawab }} <strong class="text-body" data-terjawab>{{ $terjawab }}</strong> / {{ $total }}</span>
                 <span class="badge bg-primary fs-5 font-monospace" id="timer" role="timer" aria-label="Sisa waktu">--:--</span>
             </div>
         </div>
@@ -47,10 +67,20 @@
                         <legend class="visually-hidden">Pilihan jawaban</legend>
                         <div class="list-group pilihan-jawaban">
                             @foreach ($question->options() as $huruf => $teks)
-                                <label class="list-group-item list-group-item-action d-flex gap-3 align-items-start py-3" style="cursor: pointer;">
+                                @php($jawabanSalahSebelumnya = $jawabanAwal === $huruf)
+                                <label @class([
+                                           'list-group-item d-flex gap-3 align-items-start py-3',
+                                           'list-group-item-action' => ! $jawabanSalahSebelumnya,
+                                           'bg-body-tertiary text-muted' => $jawabanSalahSebelumnya,
+                                       ]) style="cursor: {{ $jawabanSalahSebelumnya ? 'not-allowed' : 'pointer' }};">
                                     <input class="form-check-input flex-shrink-0 mt-1" type="radio" name="jawaban" value="{{ $huruf }}"
-                                           @checked($jawabanSaatIni === $huruf)>
-                                    <span><strong class="me-1">{{ $huruf }}.</strong>{{ $teks }}</span>
+                                           @checked($jawabanSaatIni === $huruf) @disabled($jawabanSalahSebelumnya)>
+                                    <span>
+                                        <strong class="me-1">{{ $huruf }}.</strong>{{ $teks }}
+                                        @if ($jawabanSalahSebelumnya)
+                                            <span class="badge bg-danger-subtle text-danger-emphasis ms-1">Jawaban sebelumnya (salah)</span>
+                                        @endif
+                                    </span>
                                 </label>
                             @endforeach
                         </div>
@@ -87,21 +117,21 @@
                 </div>
                 <div class="card-body">
                     <nav class="nav-soal" aria-label="Navigasi nomor soal">
-                        @foreach ($attempt->question_ids as $index => $questionId)
+                        @foreach ($soal as $index => $questionId)
                             @php($no = $index + 1)
                             <a href="{{ route('student.simulasi.exam', [$attempt, $no]) }}" data-nav
                                @if ($questionId === $question->id) data-soal-ini aria-current="page" @endif
                                @class([
                                    'btn btn-sm fw-semibold',
-                                   'btn-success' => $answers->has($questionId),
-                                   'btn-outline-secondary' => ! $answers->has($questionId),
+                                   'btn-success' => $sudahDijawab($questionId),
+                                   'btn-outline-secondary' => ! $sudahDijawab($questionId),
                                    'current' => $no === $nomor,
                                ])>{{ $no }}</a>
                         @endforeach
                     </nav>
                     <div class="d-flex flex-wrap gap-3 small text-muted mt-3">
-                        <span><span class="badge bg-success">&nbsp;</span> Sudah dijawab</span>
-                        <span><span class="badge border border-secondary">&nbsp;</span> Belum dijawab</span>
+                        <span><span class="badge bg-success">&nbsp;</span> {{ $kesempatanKedua ? 'Sudah diperbaiki' : 'Sudah dijawab' }}</span>
+                        <span><span class="badge border border-secondary">&nbsp;</span> {{ $kesempatanKedua ? 'Belum diperbaiki' : 'Belum dijawab' }}</span>
                     </div>
                     <button type="button" class="btn btn-success w-100 mt-3" data-bs-toggle="modal" data-bs-target="#modal-selesai">
                         <i class="bi bi-check-circle me-1"></i>Selesaikan Simulasi
@@ -114,6 +144,8 @@
 
 <form id="form-selesai" action="{{ route('student.simulasi.finish', $attempt) }}" method="POST" class="d-none">
     @csrf
+    {{-- Diisi 1 oleh skrip bila waktu habis, agar tidak masuk kesempatan kedua. --}}
+    <input type="hidden" name="otomatis" value="0">
 </form>
 
 <div class="modal fade" id="modal-selesai" tabindex="-1" aria-labelledby="modal-selesai-label" aria-hidden="true">
@@ -124,10 +156,17 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
             </div>
             <div class="modal-body">
-                <p class="mb-2">Anda telah menjawab <strong data-terjawab>{{ $terjawab }}</strong> dari {{ $total }} soal.</p>
-                <p class="text-danger mb-2" id="peringatan-belum" @if ($terjawab >= $total) hidden @endif>
-                    Masih ada <strong id="jumlah-belum">{{ $total - $terjawab }}</strong> soal yang belum dijawab.
-                </p>
+                @if ($kesempatanKedua)
+                    <p class="mb-2">Anda telah mengerjakan ulang <strong data-terjawab>{{ $terjawab }}</strong> dari {{ $total }} soal.</p>
+                    <p class="text-danger mb-2" id="peringatan-belum" @if ($terjawab >= $total) hidden @endif>
+                        Masih ada <strong id="jumlah-belum">{{ $total - $terjawab }}</strong> soal yang belum dikerjakan ulang.
+                    </p>
+                @else
+                    <p class="mb-2">Anda telah menjawab <strong data-terjawab>{{ $terjawab }}</strong> dari {{ $total }} soal.</p>
+                    <p class="text-danger mb-2" id="peringatan-belum" @if ($terjawab >= $total) hidden @endif>
+                        Masih ada <strong id="jumlah-belum">{{ $total - $terjawab }}</strong> soal yang belum dijawab.
+                    </p>
+                @endif
                 <p class="text-muted small mb-0">Setelah diselesaikan, jawaban tidak dapat diubah lagi.</p>
             </div>
             <div class="modal-footer">
@@ -180,7 +219,12 @@
                 body: JSON.stringify({ question_id: questionId, jawaban }),
             });
             if (response.status === 409) {
-                finish('Waktu simulasi telah habis. Menyelesaikan simulasi…');
+                finish('Waktu simulasi telah habis. Menyelesaikan simulasi…', true);
+                return true;
+            }
+            if (response.status === 422) {
+                const body = await response.json().catch(() => ({}));
+                setStatus(body.message || 'Jawaban tidak dapat disimpan.', 'text-danger');
                 return true;
             }
             if (!response.ok) throw new Error(response.statusText);
@@ -199,10 +243,11 @@
     // Simpan berurutan, sehingga pilihan terakhir selalu yang tercatat.
     const enqueueSave = (jawaban) => (queue = queue.then(() => save(jawaban)));
 
-    function finish(message) {
+    function finish(message, otomatis = false) {
         if (finishing) return;
         finishing = true;
         clearInterval(timerId);
+        formSelesai.elements.otomatis.value = otomatis ? '1' : '0';
         if (message) setStatus(message, 'text-danger fw-semibold');
         queue.then(() => formSelesai.submit());
     }
@@ -211,7 +256,7 @@
         const remaining = Math.max(0, Math.round((deadline - Date.now()) / 1000));
         timerEl.textContent = `${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, '0')}`;
         if (remaining <= 300) timerEl.classList.replace('bg-primary', 'bg-danger');
-        if (remaining === 0) finish('Waktu habis. Jawaban Anda sedang disimpan dan dinilai…');
+        if (remaining === 0) finish('Waktu habis. Jawaban Anda sedang disimpan dan dinilai…', true);
     }
 
     const timerId = setInterval(tick, 1000);

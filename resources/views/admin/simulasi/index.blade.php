@@ -220,6 +220,9 @@
                                 @if ($attempt->isFinished())
                                     <span class="fw-bold text-primary">{{ $attempt->skor }}</span>
                                     <span class="text-muted small">/ {{ $attempt->jumlah_soal }}</span>
+                                    @if ($attempt->hadSecondAttempt())
+                                        <div class="small text-muted">kesempatan ke-2, skor awal {{ $attempt->skor_awal }}</div>
+                                    @endif
                                 @else
                                     -
                                 @endif
@@ -248,6 +251,7 @@
     const statusClass = {
         'Selesai': 'bg-success',
         'Sedang Mengerjakan': 'bg-warning text-dark',
+        'Kesempatan Kedua': 'bg-info text-dark',
         'Waktu Habis': 'bg-secondary',
     };
 

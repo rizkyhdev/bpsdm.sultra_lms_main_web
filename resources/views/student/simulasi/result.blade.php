@@ -29,7 +29,20 @@
                     <p class="text-muted mb-4">{{ $attempt->token?->sesi }}</p>
 
                     <div class="display-1 fw-bold text-primary lh-1">{{ $benar }}</div>
-                    <p class="text-muted">Skor &mdash; {{ $benar }} jawaban benar dari {{ $attempt->jumlah_soal }} soal</p>
+                    <p class="text-muted mb-1">Skor &mdash; {{ $benar }} jawaban benar dari {{ $attempt->jumlah_soal }} soal</p>
+                    <p class="fw-semibold mb-3">Nilai {{ $attempt->nilai() }} <span class="text-muted fw-normal">/ 100</span></p>
+
+                    @if ($attempt->hadSecondAttempt())
+                        @php($diperbaiki = $benar - $attempt->skor_awal)
+                        <div class="alert alert-info text-start small mb-0" role="note">
+                            <i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>
+                            <strong>Kesempatan kedua digunakan.</strong>
+                            Skor awal {{ $attempt->skor_awal }}
+                            (nilai {{ \App\Models\SimulationAttempt::nilaiDari($attempt->skor_awal, $attempt->jumlah_soal) }}),
+                            {{ count($attempt->soal_perbaikan ?? []) }} soal salah/belum dijawab dikerjakan ulang,
+                            dan {{ max(0, $diperbaiki) }} soal menjadi benar.
+                        </div>
+                    @endif
 
                     <div class="row g-3 my-4">
                         <div class="col-4">

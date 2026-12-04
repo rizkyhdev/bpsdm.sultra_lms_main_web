@@ -37,6 +37,13 @@
                         <li>Jawaban tersimpan otomatis setiap kali Anda memilih jawaban, dan Anda dapat berpindah soal kapan saja.</li>
                         <li>Simulasi berakhir ketika Anda menekan <strong>Selesai</strong> atau ketika waktu habis.</li>
                         <li>Skor dihitung dari jumlah jawaban benar (1 soal benar = 1 poin).</li>
+                        @if ($rentangKesempatanKedua)
+                            <li>
+                                <strong>Kesempatan kedua:</strong> bila saat menekan <strong>Selesai</strong> jawaban benar Anda
+                                {{ $rentangKesempatanKedua[0] }}&ndash;{{ $rentangKesempatanKedua[1] }} dari {{ $jumlahSoal }} soal
+                                dan waktu masih tersisa, Anda dapat mengerjakan ulang soal yang salah atau belum dijawab satu kali.
+                            </li>
+                        @endif
                     </ul>
                 </div>
             </div>
@@ -100,6 +107,9 @@
                                         <span class="fw-bold">
                                             {{ $attempt->skor }} <span class="text-muted fw-normal small">/ {{ $attempt->jumlah_soal }}</span>
                                         </span>
+                                        @if ($attempt->hadSecondAttempt())
+                                            <span class="badge bg-info text-dark" title="Skor awal {{ $attempt->skor_awal }}">Kesempatan Kedua</span>
+                                        @endif
                                         <a href="{{ route('student.simulasi.result', $attempt) }}" class="btn btn-sm btn-outline-primary">
                                             <i class="bi bi-eye me-1"></i>Lihat Hasil
                                         </a>

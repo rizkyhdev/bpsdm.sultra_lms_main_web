@@ -38,6 +38,9 @@ class StudentSimulationController extends Controller
             // Ketentuan sesi yang sedang dibuka admin; null bila belum ada token aktif.
             'jumlahSoal' => $sesi ? min($sesi->jumlah_soal, $bankSoal) : null,
             'durasiMenit' => $sesi?->durasi_menit,
+            'rentangKesempatanKedua' => $sesi && config('simulasi.kesempatan_kedua.aktif')
+                ? $this->simulation->rentangKesempatanKedua(min($sesi->jumlah_soal, $bankSoal))
+                : null,
         ]);
     }
 
@@ -87,15 +90,23 @@ class StudentSimulationController extends Controller
             return redirect()->route('student.simulasi.result', $attempt);
         }
 
-        if ($nomor < 1 || $nomor > $attempt->jumlah_soal) {
+        // Saat kesempatan kedua, hanya soal yang dijawab salah yang ditampilkan.
+        $soal = $attempt->activeQuestionIds();
+
+        if ($nomor < 1 || $nomor > count($soal)) {
             return redirect()->route('student.simulasi.exam', $attempt);
         }
 
+        $answers = $attempt->answers()->pluck('jawaban', 'simulation_question_id');
+
         return view('student.simulasi.exam', [
             'attempt' => $attempt->load('token:id,sesi'),
-            'question' => SimulationQuestion::findOrFail($attempt->question_ids[$nomor - 1]),
+            'question' => SimulationQuestion::findOrFail($soal[$nomor - 1]),
             'nomor' => $nomor,
-            'answers' => $attempt->answers()->pluck('jawaban', 'simulation_question_id'),
+            'soal' => $soal,
+            'answers' => $answers,
+            'terjawab' => $attempt->answeredCount($answers),
+            'kesempatanKedua' => $attempt->inSecondAttempt(),
         ]);
     }
 
@@ -103,8 +114,9 @@ class StudentSimulationController extends Controller
     {
         Gate::authorize('update', $attempt);
 
+        // Saat kesempatan kedua, soal yang sudah benar tidak dapat diubah lagi.
         $data = $request->validate([
-            'question_id' => ['required', 'integer', Rule::in($attempt->question_ids)],
+            'question_id' => ['required', 'integer', Rule::in($attempt->activeQuestionIds())],
             'jawaban' => ['required', Rule::in(SimulationQuestion::OPTIONS)],
         ]);
 
@@ -112,16 +124,34 @@ class StudentSimulationController extends Controller
             return response()->json(['message' => 'Waktu simulasi telah berakhir.'], 409);
         }
 
+        if ($data['jawaban'] === $attempt->previousAnswerFor((int) $data['question_id'])) {
+            return response()->json([
+                'message' => 'Pilih jawaban selain jawaban sebelumnya.',
+                'errors' => ['jawaban' => ['Pilih jawaban selain jawaban sebelumnya.']],
+            ], 422);
+        }
+
         $this->simulation->saveAnswer($attempt, SimulationQuestion::findOrFail($data['question_id']), $data['jawaban']);
 
-        return response()->json(['terjawab' => $attempt->answers()->count()]);
+        return response()->json(['terjawab' => $attempt->answeredCount()]);
     }
 
-    public function finish(SimulationAttempt $attempt)
+    public function finish(Request $request, SimulationAttempt $attempt)
     {
         Gate::authorize('update', $attempt);
 
-        $this->simulation->finish($attempt);
+        // "otomatis" dikirim browser saat waktu habis: tidak ada kesempatan kedua.
+        $attempt = $this->simulation->finishOrStartSecondAttempt($attempt, $request->boolean('otomatis'));
+
+        if ($attempt->inSecondAttempt()) {
+            $jumlah = count($attempt->soal_perbaikan);
+
+            return redirect()
+                ->route('student.simulasi.exam', $attempt)
+                ->with('success', "Anda menjawab benar {$attempt->skor_awal} dari {$attempt->jumlah_soal} soal. "
+                    ."Anda mendapat kesempatan kedua untuk mengerjakan ulang {$jumlah} soal yang salah atau belum dijawab. "
+                    .'Sisa waktu tetap berjalan; tekan "Selesai" bila sudah selesai.');
+        }
 
         return redirect()->route('student.simulasi.result', $attempt);
     }

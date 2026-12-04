@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Collection;
 
 class SimulationAttempt extends Model
 {
@@ -30,6 +31,10 @@ class SimulationAttempt extends Model
         'ends_at',
         'completed_at',
         'skor',
+        'skor_awal',
+        'soal_perbaikan',
+        'jawaban_awal_perbaikan',
+        'perbaikan_dimulai_at',
     ];
 
     /**
@@ -47,6 +52,10 @@ class SimulationAttempt extends Model
             'ends_at' => 'datetime',
             'completed_at' => 'datetime',
             'skor' => 'integer',
+            'skor_awal' => 'integer',
+            'soal_perbaikan' => 'array',
+            'jawaban_awal_perbaikan' => 'array',
+            'perbaikan_dimulai_at' => 'datetime',
         ];
     }
 
@@ -103,13 +112,82 @@ class SimulationAttempt extends Model
     }
 
     /**
-     * Status yang ditampilkan: Selesai, Sedang Mengerjakan, atau Waktu Habis.
+     * Nilai skala 0-100 dari sejumlah jawaban benar.
+     */
+    public static function nilaiDari(int $benar, int $jumlahSoal): int
+    {
+        return $jumlahSoal > 0 ? (int) round($benar / $jumlahSoal * 100) : 0;
+    }
+
+    /**
+     * Nilai akhir skala 0-100; null bila simulasi belum selesai.
+     */
+    public function nilai(): ?int
+    {
+        return $this->skor === null ? null : self::nilaiDari($this->skor, $this->jumlah_soal);
+    }
+
+    /**
+     * Peserta pernah mendapat kesempatan kedua pada percobaan ini.
+     */
+    public function hadSecondAttempt(): bool
+    {
+        return $this->perbaikan_dimulai_at !== null;
+    }
+
+    /**
+     * Peserta sedang mengerjakan kesempatan kedua (memperbaiki soal yang salah).
+     */
+    public function inSecondAttempt(): bool
+    {
+        return $this->hadSecondAttempt() && ! $this->isFinished();
+    }
+
+    /**
+     * ID soal yang sedang dikerjakan: semua soal, atau hanya soal yang salah saat kesempatan kedua.
+     *
+     * @return list<int>
+     */
+    public function activeQuestionIds(): array
+    {
+        return array_values($this->inSecondAttempt() ? ($this->soal_perbaikan ?? []) : $this->question_ids);
+    }
+
+    /**
+     * Jawaban salah yang dipilih peserta sebelum kesempatan kedua.
+     */
+    public function previousAnswerFor(int $questionId): ?string
+    {
+        return $this->inSecondAttempt() ? ($this->jawaban_awal_perbaikan[$questionId] ?? null) : null;
+    }
+
+    /**
+     * Jumlah soal yang sudah dijawab; saat kesempatan kedua, jumlah soal salah yang sudah diganti jawabannya.
+     *
+     * @param  Collection<int, string>|null  $answers  jawaban per ID soal
+     */
+    public function answeredCount(?Collection $answers = null): int
+    {
+        $answers ??= $this->answers()->pluck('jawaban', 'simulation_question_id');
+
+        if (! $this->inSecondAttempt()) {
+            return $answers->count();
+        }
+
+        return collect($this->activeQuestionIds())
+            ->filter(fn (int $id) => $answers->has($id) && $answers->get($id) !== $this->previousAnswerFor($id))
+            ->count();
+    }
+
+    /**
+     * Status yang ditampilkan: Selesai, Kesempatan Kedua, Sedang Mengerjakan, atau Waktu Habis.
      */
     protected function statusLabel(): Attribute
     {
         return Attribute::get(fn () => match (true) {
             $this->isFinished() => 'Selesai',
             $this->isExpired() => 'Waktu Habis',
+            $this->inSecondAttempt() => 'Kesempatan Kedua',
             default => 'Sedang Mengerjakan',
         });
     }
