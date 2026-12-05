@@ -131,16 +131,39 @@
                 </ul>
             </div>
             <div class="col-lg-7" data-aos="fade-left" data-aos-delay="100">
+                {{-- Video baru dimuat saat tombol diklik (lebih ringan daripada iframe YouTube langsung). --}}
                 <div class="about-media">
-                    <div class="ratio ratio-16x9">
-                        <iframe src="https://www.youtube-nocookie.com/embed/UxlcBiRu9p8" title="Video profil Jalur ASN"
-                                loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
-                    </div>
+                    <button type="button" class="video-facade ratio ratio-16x9" data-bs-toggle="modal" data-bs-target="#videoModal"
+                            data-video-id="UxlcBiRu9p8" aria-label="Putar video profil Jalur ASN">
+                        <img src="https://i.ytimg.com/vi/UxlcBiRu9p8/hqdefault.jpg" alt="" loading="lazy" width="480" height="360">
+                        <span class="video-facade-overlay">
+                            <span class="play-btn" aria-hidden="true"><i class="fa-solid fa-play"></i></span>
+                            <span class="video-caption">
+                                <span class="d-block fw-bold">Video Profil Jalur ASN</span>
+                                <span class="small opacity-75">Kenali alur belajar dalam beberapa menit</span>
+                            </span>
+                        </span>
+                    </button>
                 </div>
             </div>
         </div>
     </div>
 </section>
+
+{{-- Modal video profil (iframe diisi landing.js saat modal dibuka, dikosongkan saat ditutup) --}}
+<div class="modal fade" id="videoModal" tabindex="-1" aria-labelledby="videoModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-xl">
+        <div class="modal-content video-modal">
+            <div class="modal-header border-0">
+                <h2 class="modal-title h6 text-white" id="videoModalLabel">Video Profil Jalur ASN</h2>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Tutup"></button>
+            </div>
+            <div class="ratio ratio-16x9">
+                <iframe title="Video profil Jalur ASN" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
+            </div>
+        </div>
+    </div>
+</div>
 
 {{-- =====================================================================
      Panduan alur
@@ -163,27 +186,33 @@
             <p class="section-lead">Enam langkah dari pendaftaran akun sampai sertifikat di tangan.</p>
         </div>
 
-        <div class="row g-4 align-items-start">
-            <div class="col-lg-4 d-none d-lg-block" data-aos="fade-right">
-                <div class="guide-illustration text-center">
-                    <img src="{{ asset('image/asn.png') }}" alt="Ilustrasi dua ASN berseragam" class="img-fluid" width="1080" height="1080" loading="lazy">
-                    <a href="{{ route('register') }}" class="btn btn-primary w-100 mt-2">Mulai Registrasi</a>
+        <div class="row g-4 g-xl-5 align-items-start">
+            <div class="col-lg-5 d-none d-lg-block">
+                <div class="guide-illustration text-center" data-aos="fade-right">
+                    <div class="guide-glow" aria-hidden="true"></div>
+                    <img src="{{ asset('image/asn.png') }}" alt="Ilustrasi dua ASN berseragam" class="img-fluid guide-figure" width="1080" height="1080" loading="lazy">
+                    <p class="small text-muted mb-3">Seluruh proses dilakukan daring melalui portal Jalur ASN.</p>
+                    <a href="{{ route('register') }}" class="btn btn-primary w-100">Mulai Registrasi</a>
                 </div>
             </div>
-            <div class="col-lg-8">
-                <div class="row g-3 g-md-4">
+            <div class="col-lg-7">
+                {{-- Timeline: garis emas tergambar mengikuti scroll, nomor langkah menyala saat dilewati. --}}
+                <div class="timeline">
+                <span class="timeline-track" aria-hidden="true"><span class="timeline-progress"></span></span>
+                <ol class="timeline-list" aria-label="Langkah belajar">
                     @foreach ($steps as $index => $step)
-                        <div class="col-md-6" data-aos="fade-up" data-aos-delay="{{ ($index % 2) * 100 }}">
-                            <article class="card-soft step-card">
-                                <div class="step-head">
-                                    <span class="step-number">{{ $index + 1 }}</span>
-                                    <h3>{{ $step['title'] }}</h3>
-                                    <i class="fa-solid {{ $step['icon'] }} step-icon" aria-hidden="true"></i>
+                        <li class="timeline-item" data-aos="fade-up" data-aos-delay="50">
+                            <span class="timeline-dot" aria-hidden="true">{{ $index + 1 }}</span>
+                            <div class="timeline-card card-soft">
+                                <span class="icon-tile icon-tile-gold"><i class="fa-solid {{ $step['icon'] }}" aria-hidden="true"></i></span>
+                                <div>
+                                    <h3><span class="visually-hidden">Langkah {{ $index + 1 }}: </span>{{ $step['title'] }}</h3>
+                                    <p>{{ $step['desc'] }}</p>
                                 </div>
-                                <p>{{ $step['desc'] }}</p>
-                            </article>
-                        </div>
+                            </div>
+                        </li>
                     @endforeach
+                </ol>
                 </div>
             </div>
         </div>
@@ -230,20 +259,49 @@
             </div>
 
             <div class="col-lg-7">
-                <div class="row g-3 g-md-4">
+                {{-- Contoh tampilan layar ujian (ilustrasi bergerak; bukan soal sungguhan). --}}
+                <figure class="cat-mockup mb-4" data-aos="fade-left" aria-labelledby="cat-mockup-caption">
+                    <div class="cat-window" aria-hidden="true">
+                        <div class="cat-topbar">
+                            <span class="cat-dots"><i></i><i></i><i></i></span>
+                            <span class="cat-title">Simulasi CAT &middot; Soal <b data-cat-number>12</b> dari 50</span>
+                            <span class="cat-timer"><i class="fa-regular fa-clock"></i> <b data-cat-timer>29:58</b></span>
+                        </div>
+                        <div class="cat-progress"><span data-cat-progress></span></div>
+                        <div class="cat-body">
+                            <div class="cat-question">
+                                <p class="cat-label">Soal 12</p>
+                                <p class="cat-text">Prinsip pengadaan barang/jasa yang mengharuskan semua ketentuan dan informasi pengadaan jelas serta dapat diketahui secara luas oleh penyedia dan masyarakat disebut&hellip;</p>
+                                <ul class="cat-options">
+                                    <li data-cat-option><span>A</span> Efisien</li>
+                                    <li data-cat-option data-correct><span>B</span> Transparan</li>
+                                    <li data-cat-option><span>C</span> Akuntabel</li>
+                                    <li data-cat-option><span>D</span> Bersaing</li>
+                                </ul>
+                            </div>
+                            <div class="cat-grid">
+                                @for ($n = 1; $n <= 20; $n++)
+                                    <span @class(['done' => $n < 12, 'current' => $n === 12])>{{ $n }}</span>
+                                @endfor
+                            </div>
+                        </div>
+                    </div>
+                    <figcaption id="cat-mockup-caption" class="cat-caption">
+                        <i class="fa-solid fa-circle-info me-1" aria-hidden="true"></i>Contoh tampilan layar simulasi
+                    </figcaption>
+                </figure>
+
+                <div class="row g-3">
                     @foreach ([
                         ['icon' => 'fa-database', 'judul' => 'Bank Soal Terkurasi',
-                         'teks' => ($simulasi['bank_soal'] > 0 ? number_format($simulasi['bank_soal'], 0, ',', '.') . ' soal pilihan ganda' : 'Soal pilihan ganda') . ' yang disusun dan dikelola oleh BPSDM.'],
-                        ['icon' => 'fa-shuffle', 'judul' => 'Soal Acak',
-                         'teks' => 'Soal diacak dari bank soal untuk setiap peserta, sehingga setiap simulasi berbeda.'],
-                        ['icon' => 'fa-stopwatch', 'judul' => 'Waktu Terukur',
-                         'teks' => 'Batas waktu sesuai ketentuan setiap sesi, dengan penghitung waktu, navigasi nomor soal, dan simpan otomatis.'],
-                        ['icon' => 'fa-chart-line', 'judul' => 'Skor Langsung',
-                         'teks' => 'Skor beserta jumlah jawaban benar tampil segera setelah selesai, lengkap dengan riwayat simulasi.'],
+                         'teks' => ($simulasi['bank_soal'] > 0 ? number_format($simulasi['bank_soal'], 0, ',', '.') . ' soal pilihan ganda' : 'Soal pilihan ganda') . ' dari BPSDM.'],
+                        ['icon' => 'fa-shuffle', 'judul' => 'Soal Acak', 'teks' => 'Berbeda untuk setiap peserta.'],
+                        ['icon' => 'fa-stopwatch', 'judul' => 'Waktu Terukur', 'teks' => 'Timer, navigasi nomor, simpan otomatis.'],
+                        ['icon' => 'fa-chart-line', 'judul' => 'Skor Langsung', 'teks' => 'Hasil dan riwayat tersedia seketika.'],
                     ] as $index => $fitur)
-                        <div class="col-sm-6" data-aos="fade-up" data-aos-delay="{{ $index * 100 }}">
-                            <div class="feature-card">
-                                <span class="icon-tile icon-tile-gold"><i class="fa-solid {{ $fitur['icon'] }}" aria-hidden="true"></i></span>
+                        <div class="col-6 col-md-3" data-aos="fade-up" data-aos-delay="{{ $index * 80 }}">
+                            <div class="feature-mini">
+                                <i class="fa-solid {{ $fitur['icon'] }}" aria-hidden="true"></i>
                                 <h3>{{ $fitur['judul'] }}</h3>
                                 <p>{{ $fitur['teks'] }}</p>
                             </div>

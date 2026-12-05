@@ -24,22 +24,78 @@ AOS.init({
 });
 
 // ---------------------------------------------------------------------------
-// Navbar: bayangan saat halaman di-scroll
+// Navbar: bayangan saat di-scroll, sembunyi saat scroll ke bawah, muncul saat ke atas
 // ---------------------------------------------------------------------------
 const nav = document.querySelector('.site-nav');
 if (nav) {
-    const onScroll = () => nav.classList.toggle('is-scrolled', window.scrollY > 12);
+    let lastY = window.scrollY;
+    const menu = nav.querySelector('.navbar-collapse');
+
+    const onScroll = () => {
+        const y = window.scrollY;
+        nav.classList.toggle('is-scrolled', y > 12);
+        const menuOpen = menu?.classList.contains('show') || menu?.classList.contains('collapsing');
+        const goingDown = y > lastY + 4;
+        const goingUp = y < lastY - 4;
+        if (!menuOpen && goingDown && y > 160) nav.classList.add('nav-hidden');
+        if (goingUp || y <= 160 || menuOpen) nav.classList.remove('nav-hidden');
+        if (goingDown || goingUp) lastY = y;
+    };
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
 
-    // Tutup menu HP setelah memilih tautan di halaman yang sama.
-    nav.querySelectorAll('.navbar-collapse .nav-link[href^="#"], .navbar-collapse .nav-link[href*="/#"]').forEach((link) => {
+    // Tutup menu HP setelah memilih tautan section di halaman yang sama.
+    nav.querySelectorAll('.navbar-collapse .nav-link').forEach((link) => {
         link.addEventListener('click', () => {
-            const collapse = nav.querySelector('.navbar-collapse.show');
-            if (collapse) Collapse.getOrCreateInstance(collapse).hide();
+            if (menu?.classList.contains('show')) Collapse.getOrCreateInstance(menu).hide();
         });
     });
+
+    // ScrollSpy: tandai menu sesuai section yang sedang dilihat (hanya di beranda).
+    const links = [...nav.querySelectorAll('.nav-link[data-section]')];
+    const sections = links
+        .map((link) => document.getElementById(link.dataset.section))
+        .filter(Boolean);
+    if (sections.length && document.getElementById('heroCarousel')) {
+        const setActive = (id) => {
+            links.forEach((link) => {
+                const active = link.dataset.section === id;
+                link.classList.toggle('active', active);
+                if (active) link.setAttribute('aria-current', 'true');
+                else link.removeAttribute('aria-current');
+            });
+        };
+        const spy = () => {
+            const line = window.innerHeight * 0.35;
+            let current = 'beranda';
+            sections.forEach((section) => {
+                if (section.getBoundingClientRect().top <= line) current = section.id;
+            });
+            setActive(current);
+        };
+        spy();
+        window.addEventListener('scroll', spy, { passive: true });
+    }
 }
+
+// ---------------------------------------------------------------------------
+// Bilah progres baca (atas) & tombol kembali ke atas dengan cincin progres
+// ---------------------------------------------------------------------------
+const progressBar = document.querySelector('.scroll-progress span');
+const backToTop = document.querySelector('.back-to-top');
+const ring = backToTop?.querySelector('.ring-progress');
+const RING_LENGTH = 131.95; // 2 x pi x r (r = 21)
+const updateProgress = () => {
+    const max = document.documentElement.scrollHeight - window.innerHeight;
+    const ratio = max > 0 ? Math.min(window.scrollY / max, 1) : 0;
+    if (progressBar) progressBar.style.transform = `scaleX(${ratio})`;
+    if (ring) ring.style.strokeDashoffset = String(RING_LENGTH * (1 - ratio));
+    backToTop?.classList.toggle('is-visible', window.scrollY > 600);
+};
+updateProgress();
+window.addEventListener('scroll', updateProgress, { passive: true });
+window.addEventListener('resize', updateProgress);
+backToTop?.addEventListener('click', () => window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' }));
 
 // ---------------------------------------------------------------------------
 // Hero: teks masuk bertahap pada slide aktif & setiap kali slide berganti
@@ -61,7 +117,151 @@ const hero = document.getElementById('heroCarousel');
 if (hero) {
     animateHero(hero.querySelector('.carousel-item.active'));
     hero.addEventListener('slide.bs.carousel', (event) => animateHero(event.relatedTarget));
+
+    // Indikator slide terisi selama interval; berhenti saat kursor di atas hero (carousel juga berhenti).
+    const heroSection = hero.closest('.hero');
+    heroSection?.style.setProperty('--hero-interval', `${Number(hero.dataset.bsInterval) || 5000}ms`);
+    const restartIndicator = () => {
+        const active = hero.querySelector('.carousel-indicators .active');
+        if (!active) return;
+        active.classList.remove('active');
+        void active.offsetWidth; // paksa reflow agar animasi CSS mulai dari awal
+        active.classList.add('active');
+    };
+    hero.addEventListener('mouseenter', () => heroSection?.classList.add('is-paused'));
+    hero.addEventListener('mouseleave', () => {
+        heroSection?.classList.remove('is-paused');
+        restartIndicator(); // Bootstrap memulai ulang hitungan interval saat kursor keluar
+    });
 }
+
+// ---------------------------------------------------------------------------
+// Video profil: iframe YouTube baru dimuat saat modal dibuka
+// ---------------------------------------------------------------------------
+const videoModal = document.getElementById('videoModal');
+if (videoModal) {
+    const iframe = videoModal.querySelector('iframe');
+    videoModal.addEventListener('show.bs.modal', (event) => {
+        const id = event.relatedTarget?.dataset.videoId;
+        if (id) iframe.src = `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0`;
+    });
+    videoModal.addEventListener('hidden.bs.modal', () => { iframe.src = ''; });
+}
+
+// ---------------------------------------------------------------------------
+// Panduan: garis timeline tergambar mengikuti scroll; langkah menyala saat dilewati
+// ---------------------------------------------------------------------------
+const timeline = document.querySelector('.timeline');
+if (timeline) {
+    const items = timeline.querySelectorAll('.timeline-item');
+    const line = timeline.querySelector('.timeline-progress');
+    if (reduceMotion) {
+        gsap.set(line, { scaleY: 1 });
+        items.forEach((item) => item.classList.add('is-active'));
+    } else {
+        gsap.to(line, {
+            scaleY: 1,
+            ease: 'none',
+            scrollTrigger: { trigger: timeline, start: 'top 65%', end: 'bottom 65%', scrub: 0.6 },
+        });
+        items.forEach((item) => {
+            ScrollTrigger.create({
+                trigger: item,
+                start: 'top 65%',
+                onEnter: () => item.classList.add('is-active'),
+                onLeaveBack: () => item.classList.remove('is-active'),
+            });
+        });
+    }
+
+    const figure = document.querySelector('.guide-figure');
+    if (figure && !reduceMotion) {
+        gsap.to(figure, { y: -14, duration: 3.2, ease: 'sine.inOut', yoyo: true, repeat: -1 });
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Simulasi: contoh layar CAT bergerak (memilih jawaban, timer berjalan) saat terlihat
+// ---------------------------------------------------------------------------
+const cat = document.querySelector('.cat-mockup');
+if (cat && !reduceMotion) {
+    const options = [...cat.querySelectorAll('[data-cat-option]')];
+    const correct = cat.querySelector('[data-cat-option][data-correct]');
+    const numberEl = cat.querySelector('[data-cat-number]');
+    const timerEl = cat.querySelector('[data-cat-timer]');
+    const progressEl = cat.querySelector('[data-cat-progress]');
+    const grid = [...cat.querySelectorAll('.cat-grid span')];
+    let nomor = 12;
+    let sisaDetik = 29 * 60 + 58;
+
+    const hover = (el) => () => {
+        options.forEach((o) => o.classList.toggle('is-hover', o === el));
+    };
+    const pilih = () => {
+        options.forEach((o) => o.classList.remove('is-hover'));
+        correct.classList.add('is-selected');
+        gsap.fromTo(correct, { scale: 0.97 }, { scale: 1, duration: 0.4, ease: 'back.out(3)' });
+        const current = grid[nomor - 1];
+        current?.classList.remove('current');
+        current?.classList.add('done');
+    };
+    const soalBerikutnya = () => {
+        options.forEach((o) => o.classList.remove('is-selected', 'is-hover'));
+        nomor = nomor >= 20 ? 1 : nomor + 1;
+        if (nomor === 1) grid.forEach((g) => g.classList.remove('done', 'current'));
+        grid[nomor - 1]?.classList.add('current');
+        numberEl.textContent = String(nomor);
+        cat.querySelector('.cat-label').textContent = `Soal ${nomor}`;
+        progressEl.style.width = `${Math.round((nomor / 50) * 100)}%`;
+        gsap.fromTo(cat.querySelector('.cat-question'), { autoAlpha: 0, x: 24 }, { autoAlpha: 1, x: 0, duration: 0.45, ease: 'power2.out' });
+    };
+
+    const loop = gsap.timeline({ repeat: -1, paused: true, defaults: { duration: 0.01 } })
+        .call(hover(options[0]), null, 0.6)
+        .call(hover(options[2]), null, 1.3)
+        .call(hover(correct), null, 2.0)
+        .call(pilih, null, 2.6)
+        .call(soalBerikutnya, null, 4.4)
+        .to({}, { duration: 0.6 }, 4.4);
+
+    const tick = () => {
+        sisaDetik = sisaDetik > 0 ? sisaDetik - 1 : 29 * 60 + 58;
+        const m = String(Math.floor(sisaDetik / 60)).padStart(2, '0');
+        const d = String(sisaDetik % 60).padStart(2, '0');
+        timerEl.textContent = `${m}:${d}`;
+        timerEl.parentElement.classList.toggle('is-low', sisaDetik < 5 * 60);
+    };
+    let timerId = null;
+    ScrollTrigger.create({
+        trigger: cat,
+        start: 'top 85%',
+        end: 'bottom 10%',
+        onToggle: (self) => {
+            if (self.isActive) {
+                loop.play();
+                timerId ??= setInterval(tick, 1000);
+            } else {
+                loop.pause();
+                clearInterval(timerId);
+                timerId = null;
+            }
+        },
+    });
+}
+
+// ---------------------------------------------------------------------------
+// Kalender: tanggal bergeser masuk saat bulan diganti
+// ---------------------------------------------------------------------------
+document.getElementById('calendar')?.addEventListener('calendar:render', (event) => {
+    if (reduceMotion) return;
+    const arah = event.detail?.direction ?? 0;
+    gsap.fromTo(
+        '#calendar tbody',
+        { x: arah * 24, autoAlpha: 0 },
+        { x: 0, autoAlpha: 1, duration: 0.35, ease: 'power2.out' },
+    );
+    gsap.fromTo('.wrap-header .head-month', { y: 8, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.3 });
+});
 
 // ---------------------------------------------------------------------------
 // Angka statistik menghitung naik saat terlihat
