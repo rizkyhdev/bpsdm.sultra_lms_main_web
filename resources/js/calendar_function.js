@@ -44,7 +44,7 @@ document.addEventListener("DOMContentLoaded", function () {
             currentMonth = 11;
             currentYear--;
         }
-        renderCalendar(currentMonth, currentYear);
+        renderCalendar(currentMonth, currentYear, -1);
     });
 
     nextButton.addEventListener("click", function () {
@@ -53,7 +53,17 @@ document.addEventListener("DOMContentLoaded", function () {
             currentMonth = 0;
             currentYear++;
         }
-        renderCalendar(currentMonth, currentYear);
+        renderCalendar(currentMonth, currentYear, 1);
+    });
+
+    // Tombol bulan berupa <div role="button">: aktifkan juga dengan Enter/Spasi.
+    [prevButton, nextButton].forEach((button) => {
+        button.addEventListener("keydown", (event) => {
+            if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                button.click();
+            }
+        });
     });
 
     resetButton.addEventListener("click", function () {
@@ -80,7 +90,7 @@ document.addEventListener("DOMContentLoaded", function () {
         render(selectedDate);
     });
 
-    function renderCalendar(month, year) {
+    function renderCalendar(month, year, direction = 0) {
         let displayDate = today;
         if (selectedDate) {
             const parts = selectedDate.split("-");
@@ -118,6 +128,9 @@ document.addEventListener("DOMContentLoaded", function () {
 
             date++;
         }
+
+        // Dipakai landing.js untuk animasi pergantian bulan (-1 = mundur, 1 = maju).
+        calendar.dispatchEvent(new CustomEvent('calendar:render', { detail: { direction } }));
     }
 
     function highlightSelectedDate() {

@@ -46,6 +46,8 @@
 </head>
 <body>
 <a href="#konten" class="skip-link">Langsung ke konten</a>
+{{-- Bilah progres baca (diisi oleh landing.js) --}}
+<div class="scroll-progress" aria-hidden="true"><span></span></div>
 
 @php
     $isHome = request()->routeIs('welcome');
@@ -64,14 +66,15 @@
             <span class="navbar-toggler-icon"></span>
         </button>
         <div class="collapse navbar-collapse" id="navUtama">
+            {{-- Urutan menu mengikuti urutan section di beranda; data-section dipakai penanda section aktif (ScrollSpy). --}}
             <ul class="navbar-nav mx-auto mb-3 mb-lg-0">
-                <li class="nav-item"><a @class(['nav-link', 'active' => $isHome]) @if ($isHome) aria-current="page" @endif href="{{ route('welcome') }}">Beranda</a></li>
-                <li class="nav-item"><a class="nav-link" href="{{ $section('alur') }}">Panduan</a></li>
-                <li class="nav-item"><a class="nav-link" href="{{ $section('jadwal') }}">Jadwal</a></li>
+                <li class="nav-item"><a @class(['nav-link', 'active' => $isHome]) @if ($isHome) aria-current="page" @endif href="{{ route('welcome') }}" data-section="beranda">Beranda</a></li>
+                <li class="nav-item"><a class="nav-link" href="{{ $section('alur') }}" data-section="alur">Panduan</a></li>
+                <li class="nav-item"><a class="nav-link" href="{{ $section('simulasi') }}" data-section="simulasi">Simulasi</a></li>
+                <li class="nav-item"><a class="nav-link" href="{{ $section('jadwal') }}" data-section="jadwal">Jadwal</a></li>
                 <li class="nav-item"><a class="nav-link" href="{{ route('courses.index') }}">Pelatihan</a></li>
-                <li class="nav-item"><a class="nav-link" href="{{ $section('simulasi') }}">Simulasi</a></li>
                 <li class="nav-item">
-                    <a @class(['nav-link', 'active' => request()->routeIs('artikel.*')]) href="{{ route('artikel.index') }}">Artikel</a>
+                    <a @class(['nav-link', 'active' => request()->routeIs('artikel.*')]) href="{{ $isHome ? '#artikel' : route('artikel.index') }}" data-section="artikel">Artikel</a>
                 </li>
             </ul>
             <div class="d-flex flex-column flex-lg-row gap-2">
@@ -107,6 +110,9 @@
                 <div class="d-flex gap-2">
                     <a href="https://www.instagram.com/bpsdmsultra" class="social-btn" target="_blank" rel="noopener" aria-label="Instagram BPSDM Sultra">
                         <i class="fa-brands fa-instagram" aria-hidden="true"></i>
+                    </a>
+                    <a href="https://www.facebook.com/bpsdm.sultra.3" class="social-btn" target="_blank" rel="noopener" aria-label="Facebook BPSDM Sultra">
+                        <i class="fa-brands fa-facebook-f" aria-hidden="true"></i>
                     </a>
                     <a href="https://bpsdmsultra.my.id/" class="social-btn" target="_blank" rel="noopener" aria-label="Situs resmi BPSDM Sultra">
                         <i class="fa-solid fa-globe" aria-hidden="true"></i>
@@ -151,6 +157,15 @@
         </div>
     </div>
 </footer>
+
+{{-- Tombol kembali ke atas dengan cincin progres scroll --}}
+<button type="button" class="back-to-top" aria-label="Kembali ke atas">
+    <svg viewBox="0 0 48 48" aria-hidden="true">
+        <circle class="ring-track" cx="24" cy="24" r="21"></circle>
+        <circle class="ring-progress" cx="24" cy="24" r="21"></circle>
+    </svg>
+    <i class="fa-solid fa-arrow-up" aria-hidden="true"></i>
+</button>
 
 @stack('scripts')
 </body>
