@@ -33,6 +33,18 @@ class PelatihanController extends Controller
             'bank_soal' => \App\Models\SimulationQuestion::count(),
         ];
 
-        return view('welcome', compact('pelatihan', 'simulasi'));
+        // Statistik nyata untuk kartu di bawah hero.
+        $stats = [
+            'pelatihan' => count($pelatihan),
+        ];
+
+        // Tiga artikel terbaru yang diterbitkan admin (menu Artikel).
+        $artikel = \App\Models\Article::published()
+            ->latest('published_at')
+            ->latest('id')
+            ->take(3)
+            ->get();
+
+        return view('welcome', compact('pelatihan', 'simulasi', 'stats', 'artikel'));
     }
 }

@@ -8,6 +8,9 @@ export default defineConfig({
                 'resources/sass/app.scss',
                 'resources/css/app.css',
                 'resources/js/app.js',
+                // Landing page & artikel publik: Bootstrap + AOS + GSAP (tanpa Tailwind)
+                'resources/css/landing.css',
+                'resources/js/landing.js',
                 'resources/js/student.js',
                 'resources/js/student-calendar.js',
             ],
