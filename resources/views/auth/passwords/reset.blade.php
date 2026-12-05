@@ -1,65 +1,60 @@
-@extends('layouts.app')
+@extends('layouts.auth')
+
+@section('title', 'Atur Ulang Password')
+@section('brand_title', 'Buat password baru untuk akun Anda.')
 
 @section('content')
-<div class="container">
-    <div class="row justify-content-center">
-        <div class="col-md-8">
-            <div class="card">
-                <div class="card-header">{{ __('Reset Password') }}</div>
-
-                <div class="card-body">
-                    <form method="POST" action="{{ route('password.update') }}">
-                        @csrf
-
-                        <input type="hidden" name="token" value="{{ $token }}">
-
-                        <div class="row mb-3">
-                            <label for="email" class="col-md-4 col-form-label text-md-end">{{ __('Email Address') }}</label>
-
-                            <div class="col-md-6">
-                                <input id="email" type="email" class="form-control @error('email') is-invalid @enderror" name="email" value="{{ $email ?? old('email') }}" required autocomplete="email" autofocus>
-
-                                @error('email')
-                                    <span class="invalid-feedback" role="alert">
-                                        <strong>{{ $message }}</strong>
-                                    </span>
-                                @enderror
-                            </div>
-                        </div>
-
-                        <div class="row mb-3">
-                            <label for="password" class="col-md-4 col-form-label text-md-end">{{ __('Password') }}</label>
-
-                            <div class="col-md-6">
-                                <input id="password" type="password" class="form-control @error('password') is-invalid @enderror" name="password" required autocomplete="new-password">
-
-                                @error('password')
-                                    <span class="invalid-feedback" role="alert">
-                                        <strong>{{ $message }}</strong>
-                                    </span>
-                                @enderror
-                            </div>
-                        </div>
-
-                        <div class="row mb-3">
-                            <label for="password-confirm" class="col-md-4 col-form-label text-md-end">{{ __('Confirm Password') }}</label>
-
-                            <div class="col-md-6">
-                                <input id="password-confirm" type="password" class="form-control" name="password_confirmation" required autocomplete="new-password">
-                            </div>
-                        </div>
-
-                        <div class="row mb-0">
-                            <div class="col-md-6 offset-md-4">
-                                <button type="submit" class="btn btn-primary">
-                                    {{ __('Reset Password') }}
-                                </button>
-                            </div>
-                        </div>
-                    </form>
-                </div>
-            </div>
-        </div>
+    <div class="auth-heading">
+        <h1>Atur Ulang Password</h1>
+        <p>Buat password baru minimal 8 karakter berisi huruf dan angka.</p>
     </div>
-</div>
+
+    @include('auth._alerts')
+
+    <form method="POST" action="{{ route('password.update') }}" class="auth-form" novalidate data-auth-form>
+        @csrf
+        <input type="hidden" name="token" value="{{ $token }}">
+
+        <div class="mb-3" data-anim>
+            <label for="email" class="form-label">Email</label>
+            <div class="input-icon-wrap">
+                <i class="fa-solid fa-envelope input-icon" aria-hidden="true"></i>
+                <input id="email" type="email" name="email" value="{{ $email ?? old('email') }}"
+                       class="form-control @error('email') is-invalid @enderror" required autocomplete="email">
+            </div>
+            @error('email')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
+        </div>
+
+        <div class="mb-3" data-anim>
+            <label for="password" class="form-label">Password baru</label>
+            <div class="input-icon-wrap">
+                <input id="password" type="password" name="password"
+                       class="form-control @error('password') is-invalid @enderror"
+                       required autocomplete="new-password" autofocus data-strength-source>
+                <button type="button" class="toggle-password" data-toggle-password="password" aria-label="Tampilkan password" aria-pressed="false">
+                    <i class="fa-solid fa-eye" aria-hidden="true"></i>
+                </button>
+            </div>
+            <div class="password-meter mt-2" aria-hidden="true"><span data-strength-bar></span></div>
+            <div class="form-text" data-strength-text>Minimal 8 karakter, berisi huruf dan angka.</div>
+            @error('password')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
+        </div>
+
+        <div class="mb-4" data-anim>
+            <label for="password-confirm" class="form-label">Ulangi password baru</label>
+            <div class="input-icon-wrap">
+                <input id="password-confirm" type="password" name="password_confirmation"
+                       class="form-control" required autocomplete="new-password" data-confirm-of="password">
+                <button type="button" class="toggle-password" data-toggle-password="password-confirm" aria-label="Tampilkan password" aria-pressed="false">
+                    <i class="fa-solid fa-eye" aria-hidden="true"></i>
+                </button>
+            </div>
+            <div class="form-text" data-confirm-status aria-live="polite"></div>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-lg w-100" data-anim data-submit>
+            <span class="btn-label">Simpan Password Baru</span>
+            <span class="spinner-border spinner-border-sm d-none" aria-hidden="true"></span>
+        </button>
+    </form>
 @endsection

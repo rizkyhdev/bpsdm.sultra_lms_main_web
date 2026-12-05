@@ -11,6 +11,8 @@ export default defineConfig({
                 // Landing page & artikel publik: Bootstrap + AOS + GSAP (tanpa Tailwind)
                 'resources/css/landing.css',
                 'resources/js/landing.js',
+                // Halaman masuk/daftar/lupa password
+                'resources/js/auth.js',
                 'resources/js/student.js',
                 'resources/js/student-calendar.js',
             ],
