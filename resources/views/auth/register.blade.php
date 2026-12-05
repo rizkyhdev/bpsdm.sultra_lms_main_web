@@ -1,302 +1,153 @@
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Register Page</title>
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/css/bootstrap.min.css" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css" />
-  <link rel="stylesheet" href="{{ asset('css/preload.css') }}">
-  <style>
-      body, html {
-      height: 100%;
-      margin: 0;
-      font-family: 'Segoe UI', sans-serif;
-    }
-    .register-container {
-      height: 100vh;
-      display: flex;
-    }
-    /* Left Section */
-    .left-section {
-      background: linear-gradient(-45deg, #007bff, #00c6ff, #0056b3, #00ffcc);
-      background-size: 400% 400%;
-      animation: gradientShift 8s ease infinite;
-      color: white;
-      padding: 40px;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      align-items: center;
-      text-align: center;
-    }
-    .logo-group {
-      display: flex;
-      gap: 2rem;
-      margin-bottom: 20px;
-    }
-    .logo-img {
-      width: 240px;
-      height: auto;
-      /* full-colour logo needs a light surface on the blue gradient */
-      background: #fff;
-      padding: 20px 24px;
-      border-radius: 16px;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
-    }
-    .left-section h2 {
-      font-weight: bold;
-      font-size: 1.4rem;
-      animation: fadeInUp 1s ease;
-    }
-    /* Right Section */
-    .right-section {
-      background-color: white;
-      padding: 40px;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      animation: fadeIn 1s ease;
-    }
-    .form-control {
-      border-radius: 8px;
-      padding-left: 40px;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
-    }
-    .form-control:focus {
-      border-color: #007bff;
-      box-shadow: 0 0 6px rgba(0,123,255,0.3);
-    }
-    .input-icon {
-      position: absolute;
-      top: 50%;
-      left: 12px;
-      transform: translateY(-50%);
-      color: gray;
-    }
-    .input-group-custom {
-      position: relative;
-    }
-    .show-password {
-      position: absolute;
-      top: 50%;
-      right: 12px;
-      transform: translateY(-50%);
-      cursor: pointer;
-      color: gray;
-    }
-    /* Button */
-    .btn-info {
-      border-radius: 25px;
-      padding: 10px;
-      transition: all 0.3s ease;
-    }
-    .btn-info:hover {
-      transform: translateY(-2px);
-      background-color: #0056b3;
-    }
-    /* Animations */
-    @keyframes fadeIn {
-      from {opacity: 0; transform: translateY(20px);}
-      to {opacity: 1; transform: translateY(0);}
-    }
-    @keyframes fadeInUp {
-      from {opacity: 0; transform: translateY(20px);}
-      to {opacity: 1; transform: translateY(0);}
-    }
-    @keyframes gradientShift {
-    0% { background-position: 0% 50%; }
-    50% { background-position: 100% 50%; }
-    100% { background-position: 0% 50%; }
-    }
-    /* Responsive */
-    @media (max-width: 768px) {
-      .register-container {
-        flex-direction: column;
-      }
-      .left-section, .right-section {
-        width: 100%;
-        min-height: auto;
-        padding: 20px;
-      }
-      .logo-img {
-        width: 180px;
-      }
-    }
-  </style>
-</head>
-<body>
-  <!-- Preloader -->
-  <!-- <div id="preloader">
-    <div class="preloader-logo">
-      <img src="{{ asset('image/brand/jalur-asn-logo-stacked.png') }}" alt="Jalur ASN" width="200" height="128" />
-    </div>
-  </div> -->
+@extends('layouts.auth')
 
-  <div class="container-fluid p-0">
-    <div class="register-container">
-      <!-- Kiri -->
-      <div class="col-md-6 left-section">
-        <div class="logo-group">
-            <img src="{{ asset('image/brand/jalur-asn-logo-stacked.png') }}" alt="Jalur ASN" width="240" height="154" class="logo-img">
+@section('title', 'Daftar Akun')
+@section('brand_title', 'Daftar sekali, belajar di mana saja.')
+
+@section('content')
+    <div class="auth-heading">
+        <h1>Buat akun Jalur ASN</h1>
+        <p>Isi data sesuai identitas kepegawaian Anda. Akun akan diverifikasi admin sebelum dapat digunakan.</p>
+    </div>
+
+    @include('auth._alerts')
+
+    @if ($errors->any())
+        <div class="alert alert-danger auth-alert" role="alert">
+            <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+            <div>Periksa kembali isian yang ditandai merah.</div>
         </div>
-        <h2 id="typed-header"></h2>
-      </div>
+    @endif
 
-      <!-- Kanan -->
-      <div class="col-md-6 right-section">
-        <h3 class="mb-4">Register Akun</h3>
-       <form action="{{ route('register') }}" method="POST">
+    <form method="POST" action="{{ route('register') }}" class="auth-form" novalidate data-auth-form>
         @csrf
-  <!-- Field NIP -->
-  <!-- <div class="mb-3 input-group-custom">
-    <label for="nip" class="form-label fw-semibold">Masukkan NIP Anda</label>
-    <i class="fa fa-user input-icon"></i>
-    <input type="text" id="nip" class="form-control" placeholder="Contoh: 197801012005011001">
-  </div> -->
 
-    <!-- Field NIP -->
-  <!-- <div class="mb-3 input-group-custom">
-    <label for="nip" class="form-label fw-semibold">Masukkan Username Anda</label>
-    <i class="fa fa-user input-icon"></i>
-    <input type="text" id="username" class="form-control" placeholder="Contoh: IsnanSaleh">
-  </div> -->
+        {{-- Bagian 1: data kepegawaian --}}
+        <fieldset class="auth-fieldset" data-anim>
+            <legend><span class="legend-number">1</span> Data ASN</legend>
 
-  <!-- Field Password -->
-  <!-- <div class="mb-3 input-group-custom">
-    <label for="password" class="form-label fw-semibold">Masukkan Password Anda</label>
-    <i class="fa fa-lock input-icon"></i>
-    <input type="password" id="password" class="form-control" placeholder="Masukkan password">
-    <i class="fa fa-eye show-password" id="togglePassword"></i>
-  </div> -->
+            <div class="mb-3">
+                <label for="name" class="form-label">Nama lengkap</label>
+                <input id="name" type="text" name="name" value="{{ old('name') }}"
+                       class="form-control @error('name') is-invalid @enderror"
+                       placeholder="Sesuai data kepegawaian, tanpa gelar juga boleh" required autocomplete="name" autofocus>
+                @error('name')<div class="invalid-feedback">{{ $message }}</div>@enderror
+            </div>
 
-   <div class="row mb-3 ">
-      <label for="name" class="col-md-4 col-form-label text-md-end">{{ __('Nama') }}</label>
+            <div class="mb-3">
+                <div class="d-flex justify-content-between align-items-baseline">
+                    <label for="nip" class="form-label">NIP</label>
+                    <span class="form-text mt-0" data-nip-counter aria-live="polite">0/18 digit</span>
+                </div>
+                <input id="nip" type="text" name="nip" value="{{ old('nip') }}"
+                       class="form-control @error('nip') is-invalid @enderror"
+                       inputmode="numeric" maxlength="18" pattern="[0-9]{18}" placeholder="18 digit angka"
+                       required autocomplete="off" data-nip aria-describedby="nip-help">
+                <div id="nip-help" class="form-text">Spasi atau titik akan dihapus otomatis.</div>
+                @error('nip')<div class="invalid-feedback">{{ $message }}</div>@enderror
+            </div>
 
-                            <div class="col-md-6">
-                                <input id="name" type="text" class="form-control @error('name') is-invalid @enderror" name="name" value="{{ old('name') }}" required autocomplete="name" autofocus>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label for="jabatan" class="form-label">Jabatan</label>
+                    <input id="jabatan" type="text" name="jabatan" value="{{ old('jabatan') }}"
+                           class="form-control @error('jabatan') is-invalid @enderror"
+                           placeholder="Mis. Analis Kebijakan" required autocomplete="organization-title">
+                    @error('jabatan')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                </div>
+                <div class="col-md-6">
+                    <label for="unit_kerja" class="form-label">Unit kerja</label>
+                    <input id="unit_kerja" type="text" name="unit_kerja" value="{{ old('unit_kerja') }}"
+                           class="form-control @error('unit_kerja') is-invalid @enderror"
+                           placeholder="Mis. Dinas Kominfo" required autocomplete="organization">
+                    @error('unit_kerja')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                </div>
+            </div>
+        </fieldset>
 
-                                @error('name')
-                                    <span class="invalid-feedback" role="alert">
-                                        <strong>{{ $message }}</strong>
-                                    </span>
-                                @enderror
-                            </div>
-                        </div>
+        {{-- Bagian 2: akun --}}
+        <fieldset class="auth-fieldset" data-anim>
+            <legend><span class="legend-number">2</span> Akun</legend>
 
-                         <div class="row mb-3">
-                            <label for="nip" class="col-md-4 col-form-label text-md-end">{{ __('NIP') }}</label>
+            <div class="mb-3">
+                <label for="email" class="form-label">Email</label>
+                <div class="input-icon-wrap">
+                    <i class="fa-solid fa-envelope input-icon" aria-hidden="true"></i>
+                    <input id="email" type="email" name="email" value="{{ old('email') }}"
+                           class="form-control @error('email') is-invalid @enderror"
+                           placeholder="nama@instansi.go.id" required autocomplete="email" autocapitalize="off" spellcheck="false">
+                </div>
+                @error('email')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
+            </div>
 
-                            <div class="col-md-6">
-                                <input id="nip" type="text" class="form-control @error('nip') is-invalid @enderror" name="nip" value="{{ old('nip') }}" required autocomplete="nip" autofocus>
+            <div class="mb-3">
+                <span class="form-label d-block" id="role-label">Daftar sebagai</span>
+                <div class="role-options" role="radiogroup" aria-labelledby="role-label">
+                    @foreach ([
+                        'student' => ['Peserta Pelatihan', 'Mengikuti pelatihan dan simulasi', 'fa-user-graduate'],
+                        'instructor' => ['Instruktur', 'Mengelola materi; perlu persetujuan admin', 'fa-chalkboard-user'],
+                    ] as $value => [$judul, $keterangan, $ikon])
+                        <label class="role-option">
+                            <input type="radio" name="role" value="{{ $value }}" class="visually-hidden"
+                                   @checked(old('role', 'student') === $value) required>
+                            <span class="role-card">
+                                <i class="fa-solid {{ $ikon }}" aria-hidden="true"></i>
+                                <span>
+                                    <strong>{{ $judul }}</strong>
+                                    <small>{{ $keterangan }}</small>
+                                </span>
+                            </span>
+                        </label>
+                    @endforeach
+                </div>
+                @error('role')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
+            </div>
 
-                                @error('nip')
-                                    <span class="invalid-feedback" role="alert">
-                                        <strong>{{ $message }}</strong>
-                                    </span>
-                                @enderror
-                            </div>
-                        </div>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label for="password" class="form-label">Password</label>
+                    <div class="input-icon-wrap">
+                        <input id="password" type="password" name="password"
+                               class="form-control @error('password') is-invalid @enderror"
+                               required autocomplete="new-password" aria-describedby="password-help" data-strength-source>
+                        <button type="button" class="toggle-password" data-toggle-password="password" aria-label="Tampilkan password" aria-pressed="false">
+                            <i class="fa-solid fa-eye" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                    @error('password')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
+                </div>
+                <div class="col-md-6">
+                    <label for="password-confirm" class="form-label">Ulangi password</label>
+                    <div class="input-icon-wrap">
+                        <input id="password-confirm" type="password" name="password_confirmation"
+                               class="form-control" required autocomplete="new-password" data-confirm-of="password">
+                        <button type="button" class="toggle-password" data-toggle-password="password-confirm" aria-label="Tampilkan password" aria-pressed="false">
+                            <i class="fa-solid fa-eye" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                    <div class="form-text" data-confirm-status aria-live="polite"></div>
+                </div>
+            </div>
 
-                        <div class="row mb-3">
-                            <label for="email" class="col-md-4 col-form-label text-md-end">{{ __('Alamat Email') }}</label>
+            <div class="password-meter mt-2" aria-hidden="true"><span data-strength-bar></span></div>
+            <div id="password-help" class="form-text" data-strength-text>Minimal 8 karakter, berisi huruf dan angka.</div>
+        </fieldset>
 
-                            <div class="col-md-6">
-                                <input id="email" type="email" class="form-control @error('email') is-invalid @enderror" name="email" value="{{ old('email') }}" required autocomplete="email">
+        <div class="form-check mb-4" data-anim>
+            <input class="form-check-input @error('persetujuan') is-invalid @enderror" type="checkbox" name="persetujuan" id="persetujuan" value="1" @checked(old('persetujuan')) required>
+            <label class="form-check-label small" for="persetujuan">
+                Saya menyetujui data di atas digunakan oleh BPSDM Provinsi Sulawesi Tenggara untuk keperluan
+                verifikasi akun dan administrasi pelatihan.
+            </label>
+            @error('persetujuan')<div class="invalid-feedback">{{ $message }}</div>@enderror
+        </div>
 
-                                @error('email')
-                                    <span class="invalid-feedback" role="alert">
-                                        <strong>{{ $message }}</strong>
-                                    </span>
-                                @enderror
-                            </div>
-                        </div>
+        <button type="submit" class="btn btn-primary btn-lg w-100" data-anim data-submit>
+            <span class="btn-label">Daftar Akun</span>
+            <span class="spinner-border spinner-border-sm d-none" aria-hidden="true"></span>
+        </button>
+    </form>
 
-                          <div class="row mb-3">
-                            <label for="jabatan" class="col-md-4 col-form-label text-md-end">{{ __('Jabatan') }}</label>
-
-                            <div class="col-md-6">
-                                <input id="jabatan" type="jabatan" class="form-control @error('jabatan') is-invalid @enderror" name="jabatan" value="{{ old('jabatan') }}" required autocomplete="jabatan">
-
-                                @error('jabatan')
-                                    <span class="invalid-feedback" role="alert">
-                                        <strong>{{ $message }}</strong>
-                                    </span>
-                                @enderror
-                            </div>
-                        </div>
-
-                          <div class="row mb-3">
-                            <label for="unit_kerja" class="col-md-4 col-form-label text-md-end">{{ __('Unit Kerja') }}</label>
-
-                            <div class="col-md-6">
-                                <input id="unit_kerja" type="unit_kerja" class="form-control @error('unit_kerja') is-invalid @enderror" name="unit_kerja" value="{{ old('unit_kerja') }}" required autocomplete="unit_kerja">
-
-                                @error('unit_kerja')
-                                    <span class="invalid-feedback" role="alert">
-                                        <strong>{{ $message }}</strong>
-                                    </span>
-                                @enderror
-                            </div>
-                        </div>
-
-                        <div class="row mb-3">
-                            <label for="role" class="col-md-4 col-form-label text-md-end">{{ __('Role') }}</label>
-
-                            <div class="col-md-6">
-                                <select id="role" class="form-control @error('role') is-invalid @enderror" name="role" required>
-                                    <option value="">Pilih Role</option>
-                                    <option value="student" {{ old('role') === 'student' ? 'selected' : '' }}>Student</option>
-                                    <option value="instructor" {{ old('role') === 'instructor' ? 'selected' : '' }}>Instructor</option>
-                                </select>
-
-                                @error('role')
-                                    <span class="invalid-feedback" role="alert">
-                                        <strong>{{ $message }}</strong>
-                                    </span>
-                                @enderror
-                            </div>
-                        </div>
-
-                        <div class="row mb-3">
-                            <label for="password" class="col-md-4 col-form-label text-md-end">{{ __('Password') }}</label>
-
-                            <div class="col-md-6">
-                                <input id="password" type="password" class="form-control @error('password') is-invalid @enderror" name="password" required autocomplete="new-password">
-
-                                @error('password')
-                                    <span class="invalid-feedback" role="alert">
-                                        <strong>{{ $message }}</strong>
-                                    </span>
-                                @enderror
-                            </div>
-                        </div>
-
-                        <div class="row mb-3">
-                            <label for="password-confirm" class="col-md-4 col-form-label text-md-end">{{ __('Konfirmasi Password') }}</label>
-
-                            <div class="col-md-6">
-                                <input id="password-confirm" type="password" class="form-control" name="password_confirmation" required autocomplete="new-password">
-                            </div>
-                        </div>
-
-  <!-- Tombol -->
-  <button type="submit" class="btn btn-info w-100">REGISTER</button>
-</form>
-<p class="mt-3 text-center">Sudah punya akun? <a href="{{ route('login') }}">Masuk</a></p>
-      </div>
-    </div>
-  </div>
-
- <script>
-   window.registerSuccessMessage = "{{ session('success') }}";
-  </script>
-  <script src="https://unpkg.com/typed.js@2.1.0/dist/typed.umd.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/js/bootstrap.bundle.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-  <script src="{{ asset('js/preload.js') }}"></script>
-  <script src="{{ asset('js/text_animation.js') }}"></script>
-  <script src="{{ asset('js/toggle_password.js') }}"></script>
-  <script src="{{ asset('js/register_alert.js') }}"></script>
-</body>
-</html>
+    <p class="auth-switch" data-anim>
+        Sudah punya akun? <a href="{{ route('login') }}">Masuk</a>
+    </p>
+@endsection
