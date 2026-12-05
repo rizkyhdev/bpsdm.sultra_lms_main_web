@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Auth;
+use App\Http\Controllers\ArticleController;
 use App\Http\Controllers\PelatihanController;
 use App\Http\Controllers\Instructor\InstructorDashboardController;
 use App\Http\Controllers\Instructor\InstructorCourseController;
@@ -26,6 +27,7 @@ use App\Http\Controllers\Admin\AdminQuestionController;
 use App\Http\Controllers\Admin\AdminEnrollmentController;
 use App\Http\Controllers\Admin\AdminCertificateController;
 use App\Http\Controllers\Admin\AdminReportController;
+use App\Http\Controllers\Admin\AdminArticleController;
 use App\Http\Controllers\Admin\AdminSimulationController;
 use App\Http\Controllers\Admin\AdminSimulationQuestionController;
 use App\Http\Controllers\CourseController;
@@ -44,6 +46,11 @@ Auth::routes();
 
 // Public landing (keep; uncertain usage in views)
 Route::get('/', [PelatihanController::class, 'index'])->name('welcome');
+
+// Artikel publik (dikelola admin di /admin/artikel)
+Route::get('/artikel', [ArticleController::class, 'index'])->name('artikel.index');
+Route::get('/artikel/{article}', [ArticleController::class, 'show'])->name('artikel.show');
+Route::get('/artikel/{article}/gambar', [ArticleController::class, 'image'])->name('artikel.gambar');
 
 // Public courses catalog
 Route::get('/courses', [CourseController::class, 'index'])->name('courses.index');
@@ -442,6 +449,12 @@ Route::group([
         ->except('show')
         ->parameters(['soal' => 'question'])
         ->names('simulasi.soal');
+
+    // Artikel landing page
+    Route::resource('artikel', AdminArticleController::class)
+        ->except('show')
+        ->parameters(['artikel' => 'article'])
+        ->names('artikel');
 
     // Profile
     Route::get('/profile', [\App\Http\Controllers\Admin\ProfileController::class, 'show'])->name('profile.show');

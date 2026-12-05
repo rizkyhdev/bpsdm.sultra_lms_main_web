@@ -56,6 +56,11 @@
           <i class="fas fa-laptop-code me-2"></i>Simulasi &amp; Bank Soal
         </a>
       </li>
+      <li class="nav-item {{ str_starts_with(Route::currentRouteName(), 'admin.artikel') ? 'active' : '' }}">
+        <a class="nav-link text-black" href="{{ route('admin.artikel.index') }}">
+          <i class="fas fa-newspaper me-2"></i>Artikel
+        </a>
+      </li>
       <!-- <li class="nav-item {{ str_starts_with(Route::currentRouteName(), 'admin.questions') ? 'active' : '' }}">
         <a class="nav-link text-black" href="{{ route('admin.enrollments.index') }}">
           <i class="fas fa-list-ol me-2"></i>Questions
