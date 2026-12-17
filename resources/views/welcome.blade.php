@@ -17,7 +17,7 @@
         ['file' => 'sambutan-pembukaan-lebar', 'w' => 1920, 'pos' => 'right center',
          'mobile' => 'sambutan-pembukaan', 'mobile_w' => 1312, 'pos_m' => '50% 24%',
          'caption' => 'Sambutan pada pembukaan pelatihan'],
-        ['file' => 'jembatan-teluk-kendari', 'w' => 1200, 'pos' => 'center', 'caption' => 'Jembatan Teluk Kendari'],
+        ['file' => 'ujian-cat', 'w' => 1920, 'pos' => '50% 55%', 'caption' => 'Ujian berbasis komputer (CAT) di laboratorium komputer BPSDM Sultra'],
     ];
     $populer = ($populer ?? []) ?: ['Latsar CPNS', 'Pengadaan Barang/Jasa', 'Kepemimpinan', 'Pelayanan Publik'];
 @endphp
@@ -127,7 +127,7 @@
 <section class="section" id="tentang" aria-labelledby="tentang-title">
     <div class="container">
         <div class="row g-4 g-lg-5 align-items-center">
-            <div class="col-lg-5" data-aos="fade-right">
+            <div class="col-lg-6" data-aos="fade-right">
                 <span class="eyebrow">Tentang Jalur ASN</span>
                 <h2 id="tentang-title" class="section-title">Belajar mandiri, terukur, dan bersertifikat</h2>
                 <p class="section-lead mb-4">
@@ -139,22 +139,33 @@
                     <li><i class="fa-solid fa-circle-check" aria-hidden="true"></i><span>Materi video dan dokumen yang bisa dipelajari sesuai jadwal Anda.</span></li>
                     <li><i class="fa-solid fa-circle-check" aria-hidden="true"></i><span>Kuis di setiap modul dan sertifikat digital setelah progres 100%.</span></li>
                 </ul>
+                {{-- Video profil tetap bisa diputar lewat tombol ini (modal di bawah). --}}
+                <button type="button" class="video-link mt-4" data-bs-toggle="modal" data-bs-target="#videoModal" data-video-id="UxlcBiRu9p8">
+                    <span class="video-link-icon" aria-hidden="true"><i class="fa-solid fa-play"></i></span>
+                    <span>
+                        <span class="d-block fw-bold">Tonton Video Profil Jalur ASN</span>
+                        <span class="small text-muted">Kenali alur belajar dalam beberapa menit</span>
+                    </span>
+                </button>
             </div>
-            <div class="col-lg-7" data-aos="fade-left" data-aos-delay="100">
-                {{-- Video baru dimuat saat tombol diklik (lebih ringan daripada iframe YouTube langsung). --}}
-                <div class="about-media">
-                    <button type="button" class="video-facade ratio ratio-16x9" data-bs-toggle="modal" data-bs-target="#videoModal"
-                            data-video-id="UxlcBiRu9p8" aria-label="Putar video profil Jalur ASN">
-                        <img src="https://i.ytimg.com/vi/UxlcBiRu9p8/hqdefault.jpg" alt="" loading="lazy" width="480" height="360">
-                        <span class="video-facade-overlay">
-                            <span class="play-btn" aria-hidden="true"><i class="fa-solid fa-play"></i></span>
-                            <span class="video-caption">
-                                <span class="d-block fw-bold">Video Profil Jalur ASN</span>
-                                <span class="small opacity-75">Kenali alur belajar dalam beberapa menit</span>
-                            </span>
-                        </span>
-                    </button>
-                </div>
+            <div class="col-lg-6" data-aos="fade-left" data-aos-delay="100">
+                <figure class="leader-card mb-0">
+                    <div class="leader-visual">
+                        <span class="leader-ring" aria-hidden="true"></span>
+                        <span class="leader-dots" aria-hidden="true"></span>
+                        <img class="leader-photo"
+                             src="{{ asset('image/kepala-bpsdm.webp') }}"
+                             srcset="{{ asset('image/kepala-bpsdm-640.webp') }} 379w, {{ asset('image/kepala-bpsdm.webp') }} 711w"
+                             sizes="(min-width: 992px) 360px, 60vw"
+                             alt="Dr. Dra. Misnawati Lily, M.Si., Kepala BPSDM Provinsi Sulawesi Tenggara"
+                             width="711" height="1200" loading="lazy" decoding="async">
+                    </div>
+                    <figcaption class="leader-plate">
+                        <span class="leader-role">Kepala Badan</span>
+                        <span class="leader-name">Dr. Dra. Misnawati Lily, M.Si.</span>
+                        <span class="leader-org">BPSDM Provinsi Sulawesi Tenggara</span>
+                    </figcaption>
+                </figure>
             </div>
         </div>
     </div>
