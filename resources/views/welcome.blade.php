@@ -7,23 +7,38 @@
      ===================================================================== --}}
 @php
     // Foto latar hero bergantian (gaya jabarprov.go.id): pesan tetap, foto berganti.
-    // Ganti/tambah foto: simpan versi .webp lebar ±1600px dan ±800px di public/image/hero/.
+    // Ganti/tambah foto: simpan versi .webp (lebar ±1920px dan 800px) di public/image/hero/.
     $heroPhotos = [
-        ['file' => 'gedung-bpsdm', 'caption' => 'Gedung BPSDM Provinsi Sulawesi Tenggara, Kendari'],
-        ['file' => 'jembatan-teluk-kendari', 'caption' => 'Jembatan Teluk Kendari'],
-        ['file' => 'pelatihan-klasikal', 'caption' => 'Suasana pelatihan klasikal di BPSDM Sultra'],
-        ['file' => 'apel-pagi', 'caption' => 'Apel pagi di halaman BPSDM Sultra'],
+        // w = lebar file besar (px); pos = titik fokus saat foto dipotong mengikuti layar.
+        ['file' => 'peserta-pelatihan', 'w' => 1920, 'pos' => '60% 40%', 'caption' => 'Peserta mengikuti sesi pembelajaran di BPSDM Sultra'],
+        ['file' => 'gedung-bpsdm', 'w' => 1280, 'pos' => 'center', 'caption' => 'Gedung BPSDM Provinsi Sulawesi Tenggara, Kendari'],
+        ['file' => 'foto-bersama-peserta', 'w' => 1920, 'pos' => '55% 62%', 'caption' => 'Foto bersama peserta dan panitia pelatihan'],
+        // Foto potret: versi lebar (pembicara di kanan) untuk layar lebar, versi asli untuk HP.
+        ['file' => 'sambutan-pembukaan-lebar', 'w' => 1920, 'pos' => 'right center',
+         'mobile' => 'sambutan-pembukaan', 'mobile_w' => 1312, 'pos_m' => '50% 24%',
+         'caption' => 'Sambutan pada pembukaan pelatihan'],
+        ['file' => 'jembatan-teluk-kendari', 'w' => 1200, 'pos' => 'center', 'caption' => 'Jembatan Teluk Kendari'],
     ];
     $populer = ($populer ?? []) ?: ['Latsar CPNS', 'Pengadaan Barang/Jasa', 'Kepemimpinan', 'Pelayanan Publik'];
 @endphp
 <section class="hero" aria-label="Sorotan" data-hero data-interval="6500">
     <div class="hero-slides" aria-hidden="true">
         @foreach ($heroPhotos as $i => $photo)
-            <img class="hero-slide {{ $i === 0 ? 'is-active' : '' }}"
-                 src="{{ asset('image/hero/'.$photo['file'].'.webp') }}"
-                 srcset="{{ asset('image/hero/'.$photo['file'].'-800.webp') }} 800w, {{ asset('image/hero/'.$photo['file'].'.webp') }} 1600w"
-                 sizes="100vw" alt="" decoding="async"
-                 @if ($i === 0) fetchpriority="high" @else loading="lazy" @endif>
+            @php
+                $img = fn ($nama) => asset('image/hero/'.$nama.'.webp');
+                $posisi = '--pos: '.$photo['pos'].'; --pos-m: '.($photo['pos_m'] ?? $photo['pos']).';';
+            @endphp
+            <picture>
+                @isset($photo['mobile'])
+                    <source media="(max-width: 767.98px)" sizes="100vw"
+                            srcset="{{ $img($photo['mobile'].'-800') }} 800w, {{ $img($photo['mobile']) }} {{ $photo['mobile_w'] }}w">
+                @endisset
+                <img class="hero-slide {{ $i === 0 ? 'is-active' : '' }}"
+                     src="{{ $img($photo['file']) }}"
+                     srcset="{{ $img($photo['file'].'-800') }} 800w, {{ $img($photo['file']) }} {{ $photo['w'] }}w"
+                     sizes="100vw" alt="" decoding="async" style="{{ $posisi }}"
+                     @if ($i === 0) fetchpriority="high" @else loading="lazy" @endif>
+            </picture>
         @endforeach
     </div>
     <div class="hero-overlay" aria-hidden="true"></div>
