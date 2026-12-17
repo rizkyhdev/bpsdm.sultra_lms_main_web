@@ -1,6 +1,6 @@
 /**
  * Landing page & halaman artikel publik Jalur ASN.
- * Komponen: Bootstrap 5 (navbar, carousel), AOS (animasi scroll), GSAP + ScrollTrigger.
+ * Komponen: Bootstrap 5 (navbar), AOS (animasi scroll), GSAP + ScrollTrigger.
  */
 import { Collapse } from 'bootstrap';
 import AOS from 'aos';
@@ -56,7 +56,7 @@ if (nav) {
     const sections = links
         .map((link) => document.getElementById(link.dataset.section))
         .filter(Boolean);
-    if (sections.length && document.getElementById('heroCarousel')) {
+    if (sections.length && document.querySelector('[data-hero]')) {
         const setActive = (id) => {
             links.forEach((link) => {
                 const active = link.dataset.section === id;
@@ -98,41 +98,68 @@ window.addEventListener('resize', updateProgress);
 backToTop?.addEventListener('click', () => window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' }));
 
 // ---------------------------------------------------------------------------
-// Hero: teks masuk bertahap pada slide aktif & setiap kali slide berganti
+// Hero gaya jabarprov.go.id: pesan & kotak cari tetap, foto latar bergantian
+// (crossfade + zoom pelan), keterangan foto, titik pilihan, dan tombol jeda.
 // ---------------------------------------------------------------------------
-function animateHero(slide) {
-    if (reduceMotion || !slide) return;
-    const items = slide.querySelectorAll('[data-hero-anim]');
-    gsap.killTweensOf(items);
-    gsap.fromTo(
-        items,
-        { y: 28, autoAlpha: 0 },
-        { y: 0, autoAlpha: 1, duration: 0.8, ease: 'power3.out', stagger: 0.12 },
-    );
-    const bg = slide.querySelector('.hero-bg');
-    if (bg) gsap.fromTo(bg, { scale: 1.12 }, { scale: 1.04, duration: 6, ease: 'power1.out' });
-}
+const heroSection = document.querySelector('[data-hero]');
+if (heroSection) {
+    const slides = [...heroSection.querySelectorAll('.hero-slide')];
+    const dots = [...heroSection.querySelectorAll('[data-hero-dot]')];
+    const caption = heroSection.querySelector('[data-hero-caption]');
+    const pauseBtn = heroSection.querySelector('[data-hero-pause]');
+    const interval = Number(heroSection.dataset.interval) || 6500;
+    heroSection.style.setProperty('--hero-interval', `${interval}ms`);
 
-const hero = document.getElementById('heroCarousel');
-if (hero) {
-    animateHero(hero.querySelector('.carousel-item.active'));
-    hero.addEventListener('slide.bs.carousel', (event) => animateHero(event.relatedTarget));
+    let current = 0;
+    let timer = null;
+    // Gerak dikurangi: foto tidak berganti sendiri, tetapi tetap bisa dipilih.
+    let paused = reduceMotion;
 
-    // Indikator slide terisi selama interval; berhenti saat kursor di atas hero (carousel juga berhenti).
-    const heroSection = hero.closest('.hero');
-    heroSection?.style.setProperty('--hero-interval', `${Number(hero.dataset.bsInterval) || 5000}ms`);
-    const restartIndicator = () => {
-        const active = hero.querySelector('.carousel-indicators .active');
-        if (!active) return;
-        active.classList.remove('active');
-        void active.offsetWidth; // paksa reflow agar animasi CSS mulai dari awal
-        active.classList.add('active');
+    if (!reduceMotion) {
+        gsap.fromTo(
+            heroSection.querySelectorAll('[data-hero-anim]'),
+            { y: 28, autoAlpha: 0 },
+            { y: 0, autoAlpha: 1, duration: 0.8, ease: 'power3.out', stagger: 0.1 },
+        );
+    }
+
+    const show = (index) => {
+        current = (index + slides.length) % slides.length;
+        slides.forEach((slide, i) => slide.classList.toggle('is-active', i === current));
+        dots.forEach((dot, i) => {
+            const active = i === current;
+            dot.classList.toggle('is-active', active);
+            if (active) dot.setAttribute('aria-current', 'true');
+            else dot.removeAttribute('aria-current');
+            // Ulang animasi bilah progres pada titik aktif.
+            const bar = dot.querySelector('span');
+            if (bar) { bar.style.animation = 'none'; void bar.offsetWidth; bar.style.animation = ''; }
+        });
+        if (caption) caption.textContent = dots[current]?.dataset.caption ?? '';
     };
-    hero.addEventListener('mouseenter', () => heroSection?.classList.add('is-paused'));
-    hero.addEventListener('mouseleave', () => {
-        heroSection?.classList.remove('is-paused');
-        restartIndicator(); // Bootstrap memulai ulang hitungan interval saat kursor keluar
-    });
+
+    const stop = () => { clearInterval(timer); timer = null; };
+    const start = () => {
+        stop();
+        if (!paused && slides.length > 1) timer = setInterval(() => show(current + 1), interval);
+    };
+    const setPaused = (value) => {
+        paused = value;
+        heroSection.classList.toggle('is-paused', paused);
+        pauseBtn?.setAttribute('aria-pressed', String(paused));
+        pauseBtn?.setAttribute('aria-label', paused ? 'Lanjutkan pergantian foto' : 'Jeda pergantian foto');
+        pauseBtn?.querySelector('i')?.classList.replace(paused ? 'fa-pause' : 'fa-play', paused ? 'fa-play' : 'fa-pause');
+        if (!paused) show(current);
+        start();
+    };
+
+    dots.forEach((dot, i) => dot.addEventListener('click', () => { show(i); start(); }));
+    pauseBtn?.addEventListener('click', () => setPaused(!paused));
+
+    // Berhenti sementara saat tab tidak terlihat, agar tidak "melompat" ketika kembali.
+    document.addEventListener('visibilitychange', () => (document.hidden ? stop() : start()));
+
+    setPaused(paused);
 }
 
 // ---------------------------------------------------------------------------
