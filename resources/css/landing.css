@@ -257,30 +257,43 @@ h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6 {
 /* ==========================================================================
    5. Hero
    ========================================================================== */
-.hero { position: relative; background: var(--ja-navy-900); overflow: hidden; }
-.hero .carousel-item { min-height: clamp(540px, 84vh, 780px); }
-.hero-bg {
+/* Gaya jabarprov.go.id: foto latar bergantian di belakang satu pesan tetap + kotak cari. */
+.hero {
+    position: relative;
+    background: var(--ja-navy-900);
+    overflow: hidden;
+    min-height: clamp(560px, 86vh, 800px);
+    display: flex;
+    flex-direction: column;
+}
+.hero-slides { position: absolute; inset: 0; }
+.hero-slide {
     position: absolute;
     inset: 0;
-    background-size: cover;
-    background-position: center;
-    transform: scale(1.04);
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0;
+    transform: scale(1.08);
+    transition: opacity 1.2s ease, transform 7.5s ease-out;
 }
+.hero-slide.is-active { opacity: 1; transform: scale(1); }
 .hero-overlay {
     position: absolute;
     inset: 0;
     background:
-        linear-gradient(90deg, rgba(4, 28, 47, 0.94) 0%, rgba(4, 28, 47, 0.82) 42%, rgba(4, 28, 47, 0.35) 100%),
-        linear-gradient(0deg, rgba(4, 28, 47, 0.55) 0%, transparent 40%);
+        linear-gradient(90deg, rgba(4, 28, 47, 0.92) 0%, rgba(4, 28, 47, 0.72) 45%, rgba(4, 28, 47, 0.25) 100%),
+        linear-gradient(0deg, rgba(4, 28, 47, 0.8) 0%, rgba(4, 28, 47, 0) 45%);
 }
 .hero-content {
     position: relative;
     z-index: 2;
-    min-height: inherit;
+    flex: 1;
     display: flex;
     align-items: center;
-    padding-block: 6rem 9rem;
+    padding-block: 6.5rem 3rem;
 }
+.hero-copy { max-width: 46rem; width: 100%; min-width: 0; }
 .hero-badge {
     display: inline-flex;
     align-items: center;
@@ -295,49 +308,154 @@ h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6 {
 }
 .hero-title {
     color: #fff;
-    font-size: clamp(2.1rem, 4.6vw, 3.6rem);
+    font-size: clamp(2.1rem, 4.8vw, 3.75rem);
     font-weight: 800;
-    line-height: 1.12;
+    line-height: 1.1;
     letter-spacing: -0.025em;
     margin-block: 1.25rem 1rem;
 }
 .hero-title .text-gold { color: var(--ja-gold); }
 .hero-text {
-    color: rgba(255, 255, 255, 0.82);
-    font-size: clamp(1rem, 1.5vw, 1.15rem);
-    max-width: 36rem;
+    color: rgba(255, 255, 255, 0.85);
+    font-size: clamp(1rem, 1.5vw, 1.2rem);
+    max-width: 38rem;
     line-height: 1.7;
+    margin-bottom: 1.75rem;
 }
-.hero .carousel-indicators {
-    justify-content: flex-start;
-    margin: 0;
-    left: max(1rem, calc((100vw - 1296px) / 2 + 0.75rem));
-    right: auto;
-    bottom: 6.5rem;
+
+/* Kotak cari besar */
+.hero-search {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    max-width: 40rem;
+    background: #fff;
+    border-radius: 999px;
+    padding: 0.4rem 0.4rem 0.4rem 3.1rem;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.28);
 }
-.hero .carousel-indicators [data-bs-target] {
-    width: 2rem;
-    height: 4px;
-    border-radius: 4px;
+.hero-search-icon {
+    position: absolute;
+    left: 1.25rem;
+    color: var(--ja-muted);
+    font-size: 1.05rem;
+}
+.hero-search input {
+    flex: 1;
+    min-width: 0;
     border: 0;
-    margin-inline: 0 0.5rem;
-    opacity: 0.45;
+    outline: 0;
+    background: transparent;
+    font-size: 1.05rem;
+    color: var(--bs-body-color);
+    padding-block: 0.6rem;
 }
-.hero .carousel-indicators [data-bs-target] { position: relative; overflow: hidden; transition: width 0.4s ease, opacity 0.4s ease; }
-/* Indikator slide aktif terisi pelan sampai slide berganti (durasi = data-bs-interval). */
-.hero .carousel-indicators .active { width: 3.5rem; opacity: 1; background-color: rgba(255, 255, 255, 0.3); }
-.hero .carousel-indicators .active::after {
+.hero-search input::placeholder { color: #8a96a6; }
+.hero-search input::-webkit-search-cancel-button { cursor: pointer; }
+.hero-search .btn { border-radius: 999px; padding: 0.75rem 1.75rem; font-weight: 700; }
+.hero-search:focus-within { box-shadow: 0 18px 40px rgba(0, 0, 0, 0.28), 0 0 0 4px rgba(199, 151, 48, 0.55); }
+
+/* Pencarian populer */
+.hero-popular {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 1.1rem;
+}
+.hero-popular-label { color: rgba(255, 255, 255, 0.75); font-size: 0.875rem; margin-right: 0.25rem; }
+.hero-chip {
+    display: inline-block;
+    padding: 0.35rem 0.85rem;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    background: rgba(255, 255, 255, 0.08);
+    color: #fff;
+    font-size: 0.85rem;
+    text-decoration: none;
+    backdrop-filter: blur(4px);
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+.hero-chip:hover, .hero-chip:focus-visible { background: var(--ja-gold); border-color: var(--ja-gold); color: var(--ja-navy-900); }
+
+/* Keterangan foto + titik + jeda, di bagian bawah hero */
+.hero-controls {
+    position: relative;
+    z-index: 2;
+    padding-bottom: 6.25rem; /* ruang untuk kartu statistik yang menumpuk */
+}
+.hero-caption {
+    color: rgba(255, 255, 255, 0.8);
+    font-size: 0.85rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+}
+.hero-caption span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hero-caption i { color: var(--ja-gold); }
+.hero-nav { display: flex; align-items: center; gap: 0.75rem; flex-shrink: 0; }
+.hero-dots { display: flex; gap: 0.4rem; }
+.hero-dot {
+    position: relative;
+    width: 1.75rem;
+    height: 1.5rem; /* area klik nyaman, bilahnya tetap tipis */
+    border: 0;
+    padding: 0;
+    background: transparent;
+    transition: width 0.4s ease;
+}
+.hero-dot::before,
+.hero-dot span {
     content: "";
     position: absolute;
-    inset: 0;
-    background: var(--ja-gold);
-    transform-origin: left;
-    animation: heroProgress var(--hero-interval, 7s) linear forwards;
+    left: 0;
+    right: 0;
+    top: 50%;
+    height: 4px;
+    margin-top: -2px;
+    border-radius: 4px;
 }
-.hero.is-paused .carousel-indicators .active::after { animation-play-state: paused; }
+.hero-dot::before { background: rgba(255, 255, 255, 0.4); }
+.hero-dot span { background: var(--ja-gold); transform: scaleX(0); transform-origin: left; }
+.hero-dot.is-active { width: 3.5rem; }
+.hero-dot.is-active span { animation: heroProgress var(--hero-interval, 6.5s) linear forwards; }
+.hero.is-paused .hero-dot.is-active span { animation: none; transform: scaleX(1); }
+.hero-dot:hover::before { background: rgba(255, 255, 255, 0.7); }
 @keyframes heroProgress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-.hero .carousel-control-prev,
-.hero .carousel-control-next { width: 6%; opacity: 0.6; }
+.hero-pause {
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.4);
+    background: rgba(255, 255, 255, 0.08);
+    color: #fff;
+    font-size: 0.8rem;
+}
+.hero-pause:hover { background: rgba(255, 255, 255, 0.2); }
+
+@media (max-width: 575.98px) {
+    .hero-search { padding-left: 2.6rem; }
+    .hero-search-icon { left: 1rem; }
+    .hero-search input { font-size: 1rem; }
+    .hero-search .btn { padding: 0.65rem 1.1rem; }
+    .hero-caption { font-size: 0.78rem; }
+    .hero-popular-label { width: 100%; }
+    /* Chip pencarian populer jadi satu baris yang bisa digeser */
+    .hero-popular {
+        display: grid;
+        grid-auto-flow: column;
+        grid-auto-columns: max-content;
+        overflow-x: auto;
+        scrollbar-width: none;
+        margin-inline: -0.75rem;
+        padding: 0 0.75rem 0.25rem;
+    }
+    .hero-popular::-webkit-scrollbar { display: none; }
+    .hero-popular-label { grid-column: 1 / -1; grid-row: 1; }
+    .hero-chip { grid-row: 2; }
+}
 
 /* Kartu statistik yang menumpuk di bawah hero */
 .hero-stats {
@@ -1202,6 +1320,7 @@ main section[id] { scroll-margin-top: 5.5rem; }
     *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
     [data-aos] { opacity: 1 !important; transform: none !important; }
     html { scroll-behavior: auto; }
-    .hero .carousel-indicators .active::after { transform: scaleX(1); }
+    .hero-slide { transition: none !important; }
+    .hero-dot.is-active span { transform: scaleX(1); }
     .play-btn::before, .play-btn::after, .cta-band::before { display: none; }
 }

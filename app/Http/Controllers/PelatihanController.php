@@ -45,6 +45,16 @@ class PelatihanController extends Controller
             ->take(3)
             ->get();
 
-        return view('welcome', compact('pelatihan', 'simulasi', 'stats', 'artikel'));
+        // "Pencarian populer" di bawah kotak cari hero (gaya jabarprov.go.id):
+        // judul pelatihan dengan peserta terbanyak, dipendekkan agar muat satu baris.
+        $populer = \App\Models\Course::withCount('userEnrollments')
+            ->orderByDesc('user_enrollments_count')
+            ->orderByDesc('id')
+            ->take(4)
+            ->pluck('judul')
+            ->map(fn ($judul) => \Illuminate\Support\Str::limit($judul, 32))
+            ->all();
+
+        return view('welcome', compact('pelatihan', 'simulasi', 'stats', 'artikel', 'populer'));
     }
 }

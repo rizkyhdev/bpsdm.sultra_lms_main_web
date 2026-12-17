@@ -6,77 +6,72 @@
      Hero
      ===================================================================== --}}
 @php
-    $slides = [
-        [
-            'image' => 'image/slide1.jpeg',
-            'badge' => 'Portal Resmi BPSDM Provinsi Sulawesi Tenggara',
-            'title' => 'Selamat Datang di <span class="text-gold">Jalur ASN</span>',
-            'text' => 'Sistem Informasi Pengembangan Kompetensi Aparatur Sigap Terintegrasi — platform belajar mandiri untuk Aparatur Sipil Negara di Sulawesi Tenggara.',
-        ],
-        [
-            'image' => 'image/slide2.jpg',
-            'badge' => 'Pelatihan Kompetensi Teknis',
-            'title' => 'Kurikulum untuk <span class="text-gold">Birokrasi Masa Kini</span>',
-            'text' => 'Materi video dan dokumen yang dirancang khusus untuk menghadapi tantangan pelayanan publik secara profesional.',
-        ],
-        [
-            'image' => 'image/slide3.jpg',
-            'badge' => 'Sertifikat Digital',
-            'title' => 'Selesaikan Pelatihan, <span class="text-gold">Unduh Sertifikat</span>',
-            'text' => 'Dapatkan pengakuan formal atas kompetensi Anda secara mandiri setelah seluruh progres pembelajaran tuntas.',
-        ],
+    // Foto latar hero bergantian (gaya jabarprov.go.id): pesan tetap, foto berganti.
+    // Ganti/tambah foto: simpan versi .webp lebar ±1600px dan ±800px di public/image/hero/.
+    $heroPhotos = [
+        ['file' => 'gedung-bpsdm', 'caption' => 'Gedung BPSDM Provinsi Sulawesi Tenggara, Kendari'],
+        ['file' => 'jembatan-teluk-kendari', 'caption' => 'Jembatan Teluk Kendari'],
+        ['file' => 'pelatihan-klasikal', 'caption' => 'Suasana pelatihan klasikal di BPSDM Sultra'],
+        ['file' => 'apel-pagi', 'caption' => 'Apel pagi di halaman BPSDM Sultra'],
     ];
+    $populer = ($populer ?? []) ?: ['Latsar CPNS', 'Pengadaan Barang/Jasa', 'Kepemimpinan', 'Pelayanan Publik'];
 @endphp
-<section class="hero" aria-label="Sorotan">
-    <div id="heroCarousel" class="carousel slide carousel-fade" data-bs-ride="carousel" data-bs-interval="7000">
-        <div class="carousel-indicators">
-            @foreach ($slides as $i => $slide)
-                <button type="button" data-bs-target="#heroCarousel" data-bs-slide-to="{{ $i }}"
-                        @class(['active' => $i === 0]) @if ($i === 0) aria-current="true" @endif
-                        aria-label="Slide {{ $i + 1 }}"></button>
-            @endforeach
-        </div>
+<section class="hero" aria-label="Sorotan" data-hero data-interval="6500">
+    <div class="hero-slides" aria-hidden="true">
+        @foreach ($heroPhotos as $i => $photo)
+            <img class="hero-slide {{ $i === 0 ? 'is-active' : '' }}"
+                 src="{{ asset('image/hero/'.$photo['file'].'.webp') }}"
+                 srcset="{{ asset('image/hero/'.$photo['file'].'-800.webp') }} 800w, {{ asset('image/hero/'.$photo['file'].'.webp') }} 1600w"
+                 sizes="100vw" alt="" decoding="async"
+                 @if ($i === 0) fetchpriority="high" @else loading="lazy" @endif>
+        @endforeach
+    </div>
+    <div class="hero-overlay" aria-hidden="true"></div>
 
-        <div class="carousel-inner">
-            @foreach ($slides as $i => $slide)
-                <div @class(['carousel-item', 'active' => $i === 0])>
-                    <div class="hero-bg" style="background-image: url('{{ asset($slide['image']) }}');" aria-hidden="true"></div>
-                    <div class="hero-overlay" aria-hidden="true"></div>
-                    <div class="container hero-content">
-                        <div class="col-lg-8 col-xl-7">
-                            <span class="hero-badge" data-hero-anim>
-                                <i class="fa-solid fa-award" aria-hidden="true"></i> {{ $slide['badge'] }}
-                            </span>
-                            @if ($i === 0)
-                                <h1 class="hero-title" data-hero-anim>{!! $slide['title'] !!}</h1>
-                            @else
-                                <h2 class="hero-title" data-hero-anim>{!! $slide['title'] !!}</h2>
-                            @endif
-                            <p class="hero-text mb-4" data-hero-anim>{{ $slide['text'] }}</p>
-                            <div class="d-flex flex-wrap gap-2" data-hero-anim>
-                                <a href="#jadwal" class="btn btn-accent btn-lg">
-                                    <i class="fa-solid fa-calendar-days me-1" aria-hidden="true"></i> Lihat Jadwal Pelatihan
-                                </a>
-                                @guest
-                                    <a href="{{ route('register') }}" class="btn btn-outline-light btn-lg">Daftar Akun</a>
-                                @else
-                                    <a href="{{ route('dashboard') }}" class="btn btn-outline-light btn-lg">Buka Dasbor</a>
-                                @endguest
-                            </div>
-                        </div>
-                    </div>
+    <div class="container hero-content">
+        <div class="hero-copy">
+            <span class="hero-badge" data-hero-anim>
+                <i class="fa-solid fa-award" aria-hidden="true"></i> Portal Resmi BPSDM Provinsi Sulawesi Tenggara
+            </span>
+            <h1 class="hero-title" data-hero-anim>Belajar Kapan Saja untuk <span class="text-gold">ASN Sulawesi Tenggara</span></h1>
+            <p class="hero-text" data-hero-anim>Temukan pelatihan, simulasi uji kompetensi CAT, dan sertifikat digital dari BPSDM Provinsi Sulawesi Tenggara.</p>
+
+            <form class="hero-search" action="{{ route('courses.index') }}" method="GET" role="search" data-hero-anim>
+                <label for="hero-q" class="visually-hidden">Cari pelatihan</label>
+                <i class="fa-solid fa-magnifying-glass hero-search-icon" aria-hidden="true"></i>
+                <input id="hero-q" type="search" name="q" placeholder="Cari pelatihan…" autocomplete="off" enterkeyhint="search">
+                <button type="submit" class="btn btn-accent">Cari</button>
+            </form>
+
+            <div class="hero-popular" data-hero-anim>
+                <span class="hero-popular-label">Pencarian populer:</span>
+                @foreach ($populer as $kata)
+                    <a href="{{ route('courses.index', ['q' => $kata]) }}" class="hero-chip">{{ $kata }}</a>
+                @endforeach
+            </div>
+        </div>
+    </div>
+
+    {{-- Keterangan foto + kontrol (bisa dijeda, sesuai pedoman aksesibilitas) --}}
+    <div class="hero-controls">
+        <div class="container d-flex align-items-center justify-content-between gap-3">
+            <p class="hero-caption mb-0" aria-live="polite">
+                <i class="fa-solid fa-camera" aria-hidden="true"></i>
+                <span data-hero-caption>{{ $heroPhotos[0]['caption'] }}</span>
+            </p>
+            <div class="hero-nav">
+                <div class="hero-dots" role="group" aria-label="Pilih foto latar">
+                    @foreach ($heroPhotos as $i => $photo)
+                        <button type="button" class="hero-dot {{ $i === 0 ? 'is-active' : '' }}" data-hero-dot="{{ $i }}"
+                                data-caption="{{ $photo['caption'] }}" aria-label="Foto {{ $i + 1 }}: {{ $photo['caption'] }}"
+                                @if ($i === 0) aria-current="true" @endif><span></span></button>
+                    @endforeach
                 </div>
-            @endforeach
+                <button type="button" class="hero-pause" data-hero-pause aria-label="Jeda pergantian foto" aria-pressed="false">
+                    <i class="fa-solid fa-pause" aria-hidden="true"></i>
+                </button>
+            </div>
         </div>
-
-        <button class="carousel-control-prev d-none d-md-flex" type="button" data-bs-target="#heroCarousel" data-bs-slide="prev">
-            <span class="carousel-control-prev-icon" aria-hidden="true"></span>
-            <span class="visually-hidden">Sebelumnya</span>
-        </button>
-        <button class="carousel-control-next d-none d-md-flex" type="button" data-bs-target="#heroCarousel" data-bs-slide="next">
-            <span class="carousel-control-next-icon" aria-hidden="true"></span>
-            <span class="visually-hidden">Berikutnya</span>
-        </button>
     </div>
 </section>
 
